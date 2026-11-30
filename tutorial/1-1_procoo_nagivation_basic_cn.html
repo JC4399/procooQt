@@ -1,0 +1,1611 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>初級指南</title>
+<style>
+.markdown-body {
+  --base-size-16: 1rem;
+  --base-size-24: 1.5rem;
+  --base-size-4: 0.25rem;
+  --base-size-40: 2.5rem;
+  --base-size-8: 0.5rem;
+  --base-text-weight-medium: 500;
+  --base-text-weight-normal: 400;
+  --base-text-weight-semibold: 600;
+  --fontStack-monospace: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;
+  --fontStack-sansSerif: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --fgColor-accent: Highlight;
+}
+@media (prefers-color-scheme: dark) {
+  .markdown-body, [data-theme="dark"] {
+    /*dark */
+    color-scheme: dark;
+    --fgColor-accent: #4493f8;
+    --bgColor-attention-muted: #bb800926;
+    --bgColor-default: #0d1117;
+    --bgColor-muted: #151b23;
+    --bgColor-neutral-muted: #656c7633;
+    --borderColor-accent-emphasis: #1f6feb;
+    --borderColor-attention-emphasis: #9e6a03;
+    --borderColor-danger-emphasis: #da3633;
+    --borderColor-default: #3d444d;
+    --borderColor-done-emphasis: #8957e5;
+    --borderColor-success-emphasis: #238636;
+    --color-prettylights-syntax-brackethighlighter-angle: #9198a1;
+    --color-prettylights-syntax-brackethighlighter-unmatched: #f85149;
+    --color-prettylights-syntax-carriage-return-bg: #b62324;
+    --color-prettylights-syntax-carriage-return-text: #f0f6fc;
+    --color-prettylights-syntax-comment: #9198a1;
+    --color-prettylights-syntax-constant: #79c0ff;
+    --color-prettylights-syntax-constant-other-reference-link: #a5d6ff;
+    --color-prettylights-syntax-entity: #d2a8ff;
+    --color-prettylights-syntax-entity-tag: #7ee787;
+    --color-prettylights-syntax-keyword: #ff7b72;
+    --color-prettylights-syntax-markup-bold: #f0f6fc;
+    --color-prettylights-syntax-markup-changed-bg: #5a1e02;
+    --color-prettylights-syntax-markup-changed-text: #ffdfb6;
+    --color-prettylights-syntax-markup-deleted-bg: #67060c;
+    --color-prettylights-syntax-markup-deleted-text: #ffdcd7;
+    --color-prettylights-syntax-markup-heading: #1f6feb;
+    --color-prettylights-syntax-markup-ignored-bg: #1158c7;
+    --color-prettylights-syntax-markup-ignored-text: #f0f6fc;
+    --color-prettylights-syntax-markup-inserted-bg: #033a16;
+    --color-prettylights-syntax-markup-inserted-text: #aff5b4;
+    --color-prettylights-syntax-markup-italic: #f0f6fc;
+    --color-prettylights-syntax-markup-list: #f2cc60;
+    --color-prettylights-syntax-meta-diff-range: #d2a8ff;
+    --color-prettylights-syntax-storage-modifier-import: #f0f6fc;
+    --color-prettylights-syntax-string: #a5d6ff;
+    --color-prettylights-syntax-string-regexp: #7ee787;
+    --color-prettylights-syntax-sublimelinter-gutter-mark: #3d444d;
+    --color-prettylights-syntax-variable: #ffa657;
+    --fgColor-attention: #d29922;
+    --fgColor-danger: #f85149;
+    --fgColor-default: #f0f6fc;
+    --fgColor-done: #ab7df8;
+    --fgColor-muted: #9198a1;
+    --fgColor-success: #3fb950;
+    --borderColor-muted: #3d444db3;
+    --color-prettylights-syntax-invalid-illegal-bg: var(--bgColor-danger-muted);
+    --color-prettylights-syntax-invalid-illegal-text: var(--fgColor-danger);
+    --focus-outlineColor: var(--borderColor-accent-emphasis);
+    --borderColor-neutral-muted: var(--borderColor-muted);
+  }
+}
+@media (prefers-color-scheme: light) {
+  .markdown-body, [data-theme="light"] {
+    /*light */
+    color-scheme: light;
+    --fgColor-danger: #d1242f;
+    --bgColor-attention-muted: #fff8c5;
+    --bgColor-muted: #f6f8fa;
+    --bgColor-neutral-muted: #818b981f;
+    --borderColor-accent-emphasis: #0969da;
+    --borderColor-attention-emphasis: #9a6700;
+    --borderColor-danger-emphasis: #cf222e;
+    --borderColor-default: #d1d9e0;
+    --borderColor-done-emphasis: #8250df;
+    --borderColor-success-emphasis: #1a7f37;
+    --color-prettylights-syntax-brackethighlighter-angle: #59636e;
+    --color-prettylights-syntax-brackethighlighter-unmatched: #82071e;
+    --color-prettylights-syntax-carriage-return-bg: #cf222e;
+    --color-prettylights-syntax-carriage-return-text: #f6f8fa;
+    --color-prettylights-syntax-comment: #59636e;
+    --color-prettylights-syntax-constant: #0550ae;
+    --color-prettylights-syntax-constant-other-reference-link: #0a3069;
+    --color-prettylights-syntax-entity: #6639ba;
+    --color-prettylights-syntax-entity-tag: #0550ae;
+    --color-prettylights-syntax-invalid-illegal-text: var(--fgColor-danger);
+    --color-prettylights-syntax-keyword: #cf222e;
+    --color-prettylights-syntax-markup-changed-bg: #ffd8b5;
+    --color-prettylights-syntax-markup-changed-text: #953800;
+    --color-prettylights-syntax-markup-deleted-bg: #ffebe9;
+    --color-prettylights-syntax-markup-deleted-text: #82071e;
+    --color-prettylights-syntax-markup-heading: #0550ae;
+    --color-prettylights-syntax-markup-ignored-bg: #0550ae;
+    --color-prettylights-syntax-markup-ignored-text: #d1d9e0;
+    --color-prettylights-syntax-markup-inserted-bg: #dafbe1;
+    --color-prettylights-syntax-markup-inserted-text: #116329;
+    --color-prettylights-syntax-markup-list: #3b2300;
+    --color-prettylights-syntax-meta-diff-range: #8250df;
+    --color-prettylights-syntax-string: #0a3069;
+    --color-prettylights-syntax-string-regexp: #116329;
+    --color-prettylights-syntax-sublimelinter-gutter-mark: #818b98;
+    --color-prettylights-syntax-variable: #953800;
+    --fgColor-accent: #0969da;
+    --fgColor-attention: #9a6700;
+    --fgColor-done: #8250df;
+    --fgColor-muted: #59636e;
+    --fgColor-success: #1a7f37;
+    --bgColor-default: #ffffff;
+    --borderColor-muted: #d1d9e0b3;
+    --color-prettylights-syntax-invalid-illegal-bg: var(--bgColor-danger-muted);
+    --color-prettylights-syntax-markup-bold: #1f2328;
+    --color-prettylights-syntax-markup-italic: #1f2328;
+    --color-prettylights-syntax-storage-modifier-import: #1f2328;
+    --fgColor-default: #1f2328;
+    --focus-outlineColor: var(--borderColor-accent-emphasis);
+    --borderColor-neutral-muted: var(--borderColor-muted);
+  }
+}
+
+.markdown-body {
+  /** CSS default easing. Use for hover state changes and micro-interactions. */
+  /** Accelerating motion. Use for elements exiting the viewport (moving off-screen). */
+  /** Smooth acceleration and deceleration. Use for elements moving or morphing within the viewport. */
+  /** Decelerating motion. Use for elements entering the viewport or appearing on screen. */
+  /** Constant motion with no acceleration. Use for continuous animations like progress bars or loaders. */
+  -ms-text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+  margin: 0;
+  font-weight: var(--base-text-weight-normal, 400);
+  color: var(--fgColor-default);
+  background-color: var(--bgColor-default);
+  font-family: var(--fontStack-sansSerif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji");
+  font-size: 16px;
+  line-height: 1.5;
+  word-wrap: break-word;
+}
+
+.markdown-body a {
+  text-decoration: underline;
+  text-underline-offset: .2rem;
+}
+
+.markdown-body .octicon {
+  display: inline-block;
+  fill: currentColor;
+  vertical-align: text-bottom;
+}
+
+.markdown-body h1:hover .anchor .octicon-link:before,
+.markdown-body h2:hover .anchor .octicon-link:before,
+.markdown-body h3:hover .anchor .octicon-link:before,
+.markdown-body h4:hover .anchor .octicon-link:before,
+.markdown-body h5:hover .anchor .octicon-link:before,
+.markdown-body h6:hover .anchor .octicon-link:before {
+  width: 16px;
+  height: 16px;
+  content: ' ';
+  display: inline-block;
+  background-color: currentColor;
+  -webkit-mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' version='1.1' aria-hidden='true'><path fill-rule='evenodd' d='M7.775 3.275a.75.75 0 001.06 1.06l1.25-1.25a2 2 0 112.83 2.83l-2.5 2.5a2 2 0 01-2.83 0 .75.75 0 00-1.06 1.06 3.5 3.5 0 004.95 0l2.5-2.5a3.5 3.5 0 00-4.95-4.95l-1.25 1.25zm-4.69 9.64a2 2 0 010-2.83l2.5-2.5a2 2 0 012.83 0 .75.75 0 001.06-1.06 3.5 3.5 0 00-4.95 0l-2.5 2.5a3.5 3.5 0 004.95 4.95l1.25-1.25a.75.75 0 00-1.06-1.06l-1.25 1.25a2 2 0 01-2.83 0z'></path></svg>");
+  mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' version='1.1' aria-hidden='true'><path fill-rule='evenodd' d='M7.775 3.275a.75.75 0 001.06 1.06l1.25-1.25a2 2 0 112.83 2.83l-2.5 2.5a2 2 0 01-2.83 0 .75.75 0 00-1.06 1.06 3.5 3.5 0 004.95 0l2.5-2.5a3.5 3.5 0 00-4.95-4.95l-1.25 1.25zm-4.69 9.64a2 2 0 010-2.83l2.5-2.5a2 2 0 012.83 0 .75.75 0 001.06-1.06 3.5 3.5 0 00-4.95 0l-2.5 2.5a3.5 3.5 0 004.95 4.95l1.25-1.25a.75.75 0 00-1.06-1.06l-1.25 1.25a2 2 0 01-2.83 0z'></path></svg>");
+}
+
+.markdown-body details,
+.markdown-body figcaption,
+.markdown-body figure {
+  display: block;
+}
+
+.markdown-body summary {
+  display: list-item;
+}
+
+.markdown-body [hidden] {
+  display: none !important;
+}
+
+.markdown-body a {
+  background-color: rgba(0,0,0,0);
+  color: var(--fgColor-accent);
+  text-decoration: none;
+}
+
+.markdown-body abbr[title] {
+  border-bottom: none;
+  -webkit-text-decoration: underline dotted;
+  text-decoration: underline dotted;
+}
+
+.markdown-body b,
+.markdown-body strong {
+  font-weight: var(--base-text-weight-semibold, 600);
+}
+
+.markdown-body dfn {
+  font-style: italic;
+}
+
+.markdown-body h1 {
+  margin: .67em 0;
+  font-weight: var(--base-text-weight-semibold, 600);
+  padding-bottom: .3em;
+  font-size: 2em;
+  border-bottom: 1px solid var(--borderColor-muted);
+}
+
+.markdown-body mark {
+  background-color: var(--bgColor-attention-muted);
+  color: var(--fgColor-default);
+}
+
+.markdown-body small {
+  font-size: 90%;
+}
+
+.markdown-body sub,
+.markdown-body sup {
+  font-size: 75%;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+
+.markdown-body sub {
+  bottom: -0.25em;
+}
+
+.markdown-body sup {
+  top: -0.5em;
+}
+
+.markdown-body img {
+  border-style: none;
+  max-width: 100%;
+  box-sizing: content-box;
+}
+
+.markdown-body code,
+.markdown-body kbd,
+.markdown-body pre,
+.markdown-body samp {
+  font-family: monospace;
+  font-size: 1em;
+}
+
+.markdown-body figure {
+  margin: 1em var(--base-size-40);
+}
+
+.markdown-body hr {
+  box-sizing: content-box;
+  overflow: hidden;
+  background: rgba(0,0,0,0);
+  border-bottom: 1px solid var(--borderColor-muted);
+  height: .25em;
+  padding: 0;
+  margin: var(--base-size-24) 0;
+  background-color: var(--borderColor-default);
+  border: 0;
+}
+
+.markdown-body input {
+  font: inherit;
+  margin: 0;
+  overflow: visible;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.markdown-body [type=button],
+.markdown-body [type=reset],
+.markdown-body [type=submit] {
+  -webkit-appearance: button;
+  appearance: button;
+}
+
+.markdown-body [type=checkbox],
+.markdown-body [type=radio] {
+  box-sizing: border-box;
+  padding: 0;
+}
+
+.markdown-body [type=number]::-webkit-inner-spin-button,
+.markdown-body [type=number]::-webkit-outer-spin-button {
+  height: auto;
+}
+
+.markdown-body [type=search]::-webkit-search-cancel-button,
+.markdown-body [type=search]::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.markdown-body ::-webkit-input-placeholder {
+  color: inherit;
+  opacity: .54;
+}
+
+.markdown-body ::-webkit-file-upload-button {
+  -webkit-appearance: button;
+  appearance: button;
+  font: inherit;
+}
+
+.markdown-body a:hover {
+  text-decoration: underline;
+}
+
+.markdown-body ::placeholder {
+  color: var(--fgColor-muted);
+  opacity: 1;
+}
+
+.markdown-body hr::before {
+  display: table;
+  content: "";
+}
+
+.markdown-body hr::after {
+  display: table;
+  clear: both;
+  content: "";
+}
+
+.markdown-body table {
+  border-spacing: 0;
+  border-collapse: collapse;
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow: auto;
+  font-variant: tabular-nums;
+}
+
+.markdown-body td,
+.markdown-body th {
+  padding: 0;
+}
+
+.markdown-body details summary {
+  cursor: pointer;
+}
+
+.markdown-body a:focus,
+.markdown-body [role=button]:focus,
+.markdown-body input[type=radio]:focus,
+.markdown-body input[type=checkbox]:focus {
+  outline: 2px solid var(--focus-outlineColor);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+.markdown-body a:focus:not(:focus-visible),
+.markdown-body [role=button]:focus:not(:focus-visible),
+.markdown-body input[type=radio]:focus:not(:focus-visible),
+.markdown-body input[type=checkbox]:focus:not(:focus-visible) {
+  outline: solid 1px rgba(0,0,0,0);
+}
+
+.markdown-body a:focus-visible,
+.markdown-body [role=button]:focus-visible,
+.markdown-body input[type=radio]:focus-visible,
+.markdown-body input[type=checkbox]:focus-visible {
+  outline: 2px solid var(--focus-outlineColor);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+.markdown-body a:not([class]):focus,
+.markdown-body a:not([class]):focus-visible,
+.markdown-body input[type=radio]:focus,
+.markdown-body input[type=radio]:focus-visible,
+.markdown-body input[type=checkbox]:focus,
+.markdown-body input[type=checkbox]:focus-visible {
+  outline-offset: 0;
+}
+
+.markdown-body kbd {
+  display: inline-block;
+  padding: var(--base-size-4);
+  font: 11px var(--fontStack-monospace, ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace);
+  line-height: 10px;
+  color: var(--fgColor-default);
+  vertical-align: middle;
+  background-color: var(--bgColor-muted);
+  border: solid 1px var(--borderColor-neutral-muted);
+  border-bottom-color: var(--borderColor-neutral-muted);
+  border-radius: 6px;
+  box-shadow: inset 0 -1px 0 var(--borderColor-neutral-muted);
+}
+
+.markdown-body h1,
+.markdown-body h2,
+.markdown-body h3,
+.markdown-body h4,
+.markdown-body h5,
+.markdown-body h6 {
+  margin-top: var(--base-size-24);
+  margin-bottom: var(--base-size-16);
+  font-weight: var(--base-text-weight-semibold, 600);
+  line-height: 1.25;
+}
+
+.markdown-body h2 {
+  font-weight: var(--base-text-weight-semibold, 600);
+  padding-bottom: .3em;
+  font-size: 1.5em;
+  border-bottom: 1px solid var(--borderColor-muted);
+}
+
+.markdown-body h3 {
+  font-weight: var(--base-text-weight-semibold, 600);
+  font-size: 1.25em;
+}
+
+.markdown-body h4 {
+  font-weight: var(--base-text-weight-semibold, 600);
+  font-size: 1em;
+}
+
+.markdown-body h5 {
+  font-weight: var(--base-text-weight-semibold, 600);
+  font-size: .875em;
+}
+
+.markdown-body h6 {
+  font-weight: var(--base-text-weight-semibold, 600);
+  font-size: .85em;
+  color: var(--fgColor-muted);
+}
+
+.markdown-body p {
+  margin-top: 0;
+  margin-bottom: 10px;
+}
+
+.markdown-body blockquote {
+  margin: 0;
+  padding: 0 1em;
+  color: var(--fgColor-muted);
+  border-left: .25em solid var(--borderColor-default);
+}
+
+.markdown-body ul,
+.markdown-body ol {
+  margin-top: 0;
+  margin-bottom: 0;
+  padding-left: 2em;
+}
+
+.markdown-body ol ol,
+.markdown-body ul ol {
+  list-style-type: lower-roman;
+}
+
+.markdown-body ul ul ol,
+.markdown-body ul ol ol,
+.markdown-body ol ul ol,
+.markdown-body ol ol ol {
+  list-style-type: lower-alpha;
+}
+
+.markdown-body dd {
+  margin-left: 0;
+}
+
+.markdown-body tt,
+.markdown-body code,
+.markdown-body samp {
+  font-family: var(--fontStack-monospace, ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace);
+  font-size: 12px;
+}
+
+.markdown-body pre {
+  margin-top: 0;
+  margin-bottom: 0;
+  font-family: var(--fontStack-monospace, ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace);
+  font-size: 12px;
+  word-wrap: normal;
+}
+
+.markdown-body .octicon {
+  display: inline-block;
+  overflow: visible !important;
+  vertical-align: text-bottom;
+  fill: currentColor;
+}
+
+.markdown-body input::-webkit-outer-spin-button,
+.markdown-body input::-webkit-inner-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
+.markdown-body .mr-2 {
+  margin-right: var(--base-size-8, 8px) !important;
+}
+
+.markdown-body::before {
+  display: table;
+  content: "";
+}
+
+.markdown-body::after {
+  display: table;
+  clear: both;
+  content: "";
+}
+
+.markdown-body>*:first-child {
+  margin-top: 0 !important;
+}
+
+.markdown-body>*:last-child {
+  margin-bottom: 0 !important;
+}
+
+.markdown-body a:not([href]) {
+  color: inherit;
+  text-decoration: none;
+}
+
+.markdown-body .absent {
+  color: var(--fgColor-danger);
+}
+
+.markdown-body .anchor {
+  float: left;
+  padding-right: var(--base-size-4);
+  margin-left: -20px;
+  line-height: 1;
+}
+
+.markdown-body .anchor:focus {
+  outline: none;
+}
+
+.markdown-body p,
+.markdown-body blockquote,
+.markdown-body ul,
+.markdown-body ol,
+.markdown-body dl,
+.markdown-body table,
+.markdown-body pre,
+.markdown-body details {
+  margin-top: 0;
+  margin-bottom: var(--base-size-16);
+}
+
+.markdown-body blockquote>:first-child {
+  margin-top: 0;
+}
+
+.markdown-body blockquote>:last-child {
+  margin-bottom: 0;
+}
+
+.markdown-body h1 .octicon-link,
+.markdown-body h2 .octicon-link,
+.markdown-body h3 .octicon-link,
+.markdown-body h4 .octicon-link,
+.markdown-body h5 .octicon-link,
+.markdown-body h6 .octicon-link {
+  color: var(--fgColor-default);
+  vertical-align: middle;
+  visibility: hidden;
+}
+
+.markdown-body h1:hover .anchor,
+.markdown-body h2:hover .anchor,
+.markdown-body h3:hover .anchor,
+.markdown-body h4:hover .anchor,
+.markdown-body h5:hover .anchor,
+.markdown-body h6:hover .anchor {
+  text-decoration: none;
+}
+
+.markdown-body h1:hover .anchor .octicon-link,
+.markdown-body h2:hover .anchor .octicon-link,
+.markdown-body h3:hover .anchor .octicon-link,
+.markdown-body h4:hover .anchor .octicon-link,
+.markdown-body h5:hover .anchor .octicon-link,
+.markdown-body h6:hover .anchor .octicon-link {
+  visibility: visible;
+}
+
+.markdown-body h1 tt,
+.markdown-body h1 code,
+.markdown-body h2 tt,
+.markdown-body h2 code,
+.markdown-body h3 tt,
+.markdown-body h3 code,
+.markdown-body h4 tt,
+.markdown-body h4 code,
+.markdown-body h5 tt,
+.markdown-body h5 code,
+.markdown-body h6 tt,
+.markdown-body h6 code {
+  padding: 0 .2em;
+  font-size: inherit;
+}
+
+.markdown-body summary h1,
+.markdown-body summary h2,
+.markdown-body summary h3,
+.markdown-body summary h4,
+.markdown-body summary h5,
+.markdown-body summary h6 {
+  display: inline-block;
+}
+
+.markdown-body summary h1 .anchor,
+.markdown-body summary h2 .anchor,
+.markdown-body summary h3 .anchor,
+.markdown-body summary h4 .anchor,
+.markdown-body summary h5 .anchor,
+.markdown-body summary h6 .anchor {
+  margin-left: -40px;
+}
+
+.markdown-body summary h1,
+.markdown-body summary h2 {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.markdown-body ul.no-list,
+.markdown-body ol.no-list {
+  padding: 0;
+  list-style-type: none;
+}
+
+.markdown-body ol[type="a s"] {
+  list-style-type: lower-alpha;
+}
+
+.markdown-body ol[type="A s"] {
+  list-style-type: upper-alpha;
+}
+
+.markdown-body ol[type="i s"] {
+  list-style-type: lower-roman;
+}
+
+.markdown-body ol[type="I s"] {
+  list-style-type: upper-roman;
+}
+
+.markdown-body ol[type="1"] {
+  list-style-type: decimal;
+}
+
+.markdown-body div>ol:not([type]) {
+  list-style-type: decimal;
+}
+
+.markdown-body ul ul,
+.markdown-body ul ol,
+.markdown-body ol ol,
+.markdown-body ol ul {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.markdown-body li>p {
+  margin-top: var(--base-size-16);
+}
+
+.markdown-body li+li {
+  margin-top: .25em;
+}
+
+.markdown-body dl {
+  padding: 0;
+}
+
+.markdown-body dl dt {
+  padding: 0;
+  margin-top: var(--base-size-16);
+  font-size: 1em;
+  font-style: italic;
+  font-weight: var(--base-text-weight-semibold, 600);
+}
+
+.markdown-body dl dd {
+  padding: 0 var(--base-size-16);
+  margin-bottom: var(--base-size-16);
+}
+
+.markdown-body table th {
+  font-weight: var(--base-text-weight-semibold, 600);
+}
+
+.markdown-body table th,
+.markdown-body table td {
+  padding: 6px 13px;
+  border: 1px solid var(--borderColor-default);
+}
+
+.markdown-body table td>:last-child {
+  margin-bottom: 0;
+}
+
+.markdown-body table tr {
+  background-color: var(--bgColor-default);
+  border-top: 1px solid var(--borderColor-muted);
+}
+
+.markdown-body table tr:nth-child(2n) {
+  background-color: var(--bgColor-muted);
+}
+
+.markdown-body table img {
+  background-color: rgba(0,0,0,0);
+}
+
+.markdown-body img[align=right] {
+  padding-left: 20px;
+}
+
+.markdown-body img[align=left] {
+  padding-right: 20px;
+}
+
+.markdown-body .emoji {
+  max-width: none;
+  vertical-align: text-top;
+  background-color: rgba(0,0,0,0);
+}
+
+.markdown-body span.frame {
+  display: block;
+  overflow: hidden;
+}
+
+.markdown-body span.frame>span {
+  display: block;
+  float: left;
+  width: auto;
+  padding: 7px;
+  margin: 13px 0 0;
+  overflow: hidden;
+  border: 1px solid var(--borderColor-default);
+}
+
+.markdown-body span.frame span img {
+  display: block;
+  float: left;
+}
+
+.markdown-body span.frame span span {
+  display: block;
+  padding: 5px 0 0;
+  clear: both;
+  color: var(--fgColor-default);
+}
+
+.markdown-body span.align-center {
+  display: block;
+  overflow: hidden;
+  clear: both;
+}
+
+.markdown-body span.align-center>span {
+  display: block;
+  margin: 13px auto 0;
+  overflow: hidden;
+  text-align: center;
+}
+
+.markdown-body span.align-center span img {
+  margin: 0 auto;
+  text-align: center;
+}
+
+.markdown-body span.align-right {
+  display: block;
+  overflow: hidden;
+  clear: both;
+}
+
+.markdown-body span.align-right>span {
+  display: block;
+  margin: 13px 0 0;
+  overflow: hidden;
+  text-align: right;
+}
+
+.markdown-body span.align-right span img {
+  margin: 0;
+  text-align: right;
+}
+
+.markdown-body span.float-left {
+  display: block;
+  float: left;
+  margin-right: 13px;
+  overflow: hidden;
+}
+
+.markdown-body span.float-left span {
+  margin: 13px 0 0;
+}
+
+.markdown-body span.float-right {
+  display: block;
+  float: right;
+  margin-left: 13px;
+  overflow: hidden;
+}
+
+.markdown-body span.float-right>span {
+  display: block;
+  margin: 13px auto 0;
+  overflow: hidden;
+  text-align: right;
+}
+
+.markdown-body code,
+.markdown-body tt {
+  padding: .2em .4em;
+  margin: 0;
+  font-size: 85%;
+  white-space: break-spaces;
+  background-color: var(--bgColor-neutral-muted);
+  border-radius: 6px;
+}
+
+.markdown-body code br,
+.markdown-body tt br {
+  display: none;
+}
+
+.markdown-body del code {
+  text-decoration: inherit;
+}
+
+.markdown-body samp {
+  font-size: 85%;
+}
+
+.markdown-body pre code {
+  font-size: 100%;
+}
+
+.markdown-body pre>code {
+  padding: 0;
+  margin: 0;
+  word-break: normal;
+  white-space: pre;
+  background: rgba(0,0,0,0);
+  border: 0;
+}
+
+.markdown-body .highlight {
+  margin-bottom: var(--base-size-16);
+}
+
+.markdown-body .highlight pre {
+  margin-bottom: 0;
+  word-break: normal;
+}
+
+.markdown-body .highlight pre,
+.markdown-body pre {
+  padding: var(--base-size-16);
+  overflow: auto;
+  font-size: 85%;
+  line-height: 1.45;
+  color: var(--fgColor-default);
+  background-color: var(--bgColor-muted);
+  border-radius: 6px;
+}
+
+.markdown-body pre code,
+.markdown-body pre tt {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+  line-height: inherit;
+  word-wrap: normal;
+  background-color: rgba(0,0,0,0);
+  border: 0;
+}
+
+.markdown-body .csv-data td,
+.markdown-body .csv-data th {
+  padding: 5px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.markdown-body .csv-data .blob-num {
+  padding: 10px var(--base-size-8) 9px;
+  text-align: right;
+  background: var(--bgColor-default);
+  border: 0;
+}
+
+.markdown-body .csv-data tr {
+  border-top: 0;
+}
+
+.markdown-body .csv-data th {
+  font-weight: var(--base-text-weight-semibold, 600);
+  background: var(--bgColor-muted);
+  border-top: 0;
+}
+
+.markdown-body [data-footnote-ref]::before {
+  content: "[";
+}
+
+.markdown-body [data-footnote-ref]::after {
+  content: "]";
+}
+
+.markdown-body .footnotes {
+  font-size: 12px;
+  color: var(--fgColor-muted);
+  border-top: 1px solid var(--borderColor-default);
+}
+
+.markdown-body .footnotes ol {
+  padding-left: var(--base-size-16);
+}
+
+.markdown-body .footnotes ol ul {
+  display: inline-block;
+  padding-left: var(--base-size-16);
+  margin-top: var(--base-size-16);
+}
+
+.markdown-body .footnotes li {
+  position: relative;
+}
+
+.markdown-body .footnotes li:target::before {
+  position: absolute;
+  top: calc(var(--base-size-8)*-1);
+  right: calc(var(--base-size-8)*-1);
+  bottom: calc(var(--base-size-8)*-1);
+  left: calc(var(--base-size-24)*-1);
+  pointer-events: none;
+  content: "";
+  border: 2px solid var(--borderColor-accent-emphasis);
+  border-radius: 6px;
+}
+
+.markdown-body .footnotes li:target {
+  color: var(--fgColor-default);
+}
+
+.markdown-body .footnotes .data-footnote-backref g-emoji {
+  font-family: monospace;
+}
+
+.markdown-body .pl-c {
+  color: var(--color-prettylights-syntax-comment);
+}
+
+.markdown-body .pl-c1,
+.markdown-body .pl-s .pl-v {
+  color: var(--color-prettylights-syntax-constant);
+}
+
+.markdown-body .pl-e,
+.markdown-body .pl-en {
+  color: var(--color-prettylights-syntax-entity);
+}
+
+.markdown-body .pl-smi,
+.markdown-body .pl-s .pl-s1 {
+  color: var(--color-prettylights-syntax-storage-modifier-import);
+}
+
+.markdown-body .pl-ent {
+  color: var(--color-prettylights-syntax-entity-tag);
+}
+
+.markdown-body .pl-k {
+  color: var(--color-prettylights-syntax-keyword);
+}
+
+.markdown-body .pl-s,
+.markdown-body .pl-pds,
+.markdown-body .pl-s .pl-pse .pl-s1,
+.markdown-body .pl-sr,
+.markdown-body .pl-sr .pl-cce,
+.markdown-body .pl-sr .pl-sre,
+.markdown-body .pl-sr .pl-sra {
+  color: var(--color-prettylights-syntax-string);
+}
+
+.markdown-body .pl-v,
+.markdown-body .pl-smw {
+  color: var(--color-prettylights-syntax-variable);
+}
+
+.markdown-body .pl-bu {
+  color: var(--color-prettylights-syntax-brackethighlighter-unmatched);
+}
+
+.markdown-body .pl-ii {
+  color: var(--color-prettylights-syntax-invalid-illegal-text);
+  background-color: var(--color-prettylights-syntax-invalid-illegal-bg);
+}
+
+.markdown-body .pl-c2 {
+  color: var(--color-prettylights-syntax-carriage-return-text);
+  background-color: var(--color-prettylights-syntax-carriage-return-bg);
+}
+
+.markdown-body .pl-sr .pl-cce {
+  font-weight: bold;
+  color: var(--color-prettylights-syntax-string-regexp);
+}
+
+.markdown-body .pl-ml {
+  color: var(--color-prettylights-syntax-markup-list);
+}
+
+.markdown-body .pl-mh,
+.markdown-body .pl-mh .pl-en,
+.markdown-body .pl-ms {
+  font-weight: bold;
+  color: var(--color-prettylights-syntax-markup-heading);
+}
+
+.markdown-body .pl-mi {
+  font-style: italic;
+  color: var(--color-prettylights-syntax-markup-italic);
+}
+
+.markdown-body .pl-mb {
+  font-weight: bold;
+  color: var(--color-prettylights-syntax-markup-bold);
+}
+
+.markdown-body .pl-md {
+  color: var(--color-prettylights-syntax-markup-deleted-text);
+  background-color: var(--color-prettylights-syntax-markup-deleted-bg);
+}
+
+.markdown-body .pl-mi1 {
+  color: var(--color-prettylights-syntax-markup-inserted-text);
+  background-color: var(--color-prettylights-syntax-markup-inserted-bg);
+}
+
+.markdown-body .pl-mc {
+  color: var(--color-prettylights-syntax-markup-changed-text);
+  background-color: var(--color-prettylights-syntax-markup-changed-bg);
+}
+
+.markdown-body .pl-mi2 {
+  color: var(--color-prettylights-syntax-markup-ignored-text);
+  background-color: var(--color-prettylights-syntax-markup-ignored-bg);
+}
+
+.markdown-body .pl-mdr {
+  font-weight: bold;
+  color: var(--color-prettylights-syntax-meta-diff-range);
+}
+
+.markdown-body .pl-ba {
+  color: var(--color-prettylights-syntax-brackethighlighter-angle);
+}
+
+.markdown-body .pl-sg {
+  color: var(--color-prettylights-syntax-sublimelinter-gutter-mark);
+}
+
+.markdown-body .pl-corl {
+  text-decoration: underline;
+  color: var(--color-prettylights-syntax-constant-other-reference-link);
+}
+
+.markdown-body [role=button]:focus:not(:focus-visible),
+.markdown-body [role=tabpanel][tabindex="0"]:focus:not(:focus-visible),
+.markdown-body button:focus:not(:focus-visible),
+.markdown-body summary:focus:not(:focus-visible),
+.markdown-body a:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+.markdown-body [tabindex="0"]:focus:not(:focus-visible),
+.markdown-body details-dialog:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.markdown-body g-emoji {
+  display: inline-block;
+  min-width: 1ch;
+  font-family: "Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol";
+  font-size: 1em;
+  font-style: normal !important;
+  font-weight: var(--base-text-weight-normal, 400);
+  line-height: 1;
+  vertical-align: -0.075em;
+}
+
+.markdown-body g-emoji img {
+  width: 1em;
+  height: 1em;
+}
+
+.markdown-body a:has(>p,>div,>pre,>blockquote) {
+  display: block;
+}
+
+.markdown-body a:has(>p,>div,>pre,>blockquote):not(:has(.snippet-clipboard-content,>pre)) {
+  width: fit-content;
+}
+
+.markdown-body a:has(>p,>div,>pre,>blockquote):has(.snippet-clipboard-content,>pre):focus-visible {
+  outline: 2px solid var(--focus-outlineColor);
+  outline-offset: 2px;
+}
+
+.markdown-body .task-list-item {
+  list-style-type: none;
+}
+
+.markdown-body .task-list-item label {
+  font-weight: var(--base-text-weight-normal, 400);
+}
+
+.markdown-body .task-list-item.enabled label {
+  cursor: pointer;
+}
+
+.markdown-body .task-list-item+.task-list-item {
+  margin-top: var(--base-size-4);
+}
+
+.markdown-body .task-list-item .handle {
+  display: none;
+}
+
+.markdown-body .task-list-item-checkbox {
+  margin: 0 .2em .25em -1.4em;
+  vertical-align: middle;
+}
+
+.markdown-body ul:dir(rtl) .task-list-item-checkbox {
+  margin: 0 -1.6em .25em .2em;
+}
+
+.markdown-body ol:dir(rtl) .task-list-item-checkbox {
+  margin: 0 -1.6em .25em .2em;
+}
+
+.markdown-body .contains-task-list:hover .task-list-item-convert-container,
+.markdown-body .contains-task-list:focus-within .task-list-item-convert-container {
+  display: block;
+  width: auto;
+  height: 24px;
+  overflow: visible;
+  clip-path: none;
+}
+
+.markdown-body ::-webkit-calendar-picker-indicator {
+  filter: invert(50%);
+}
+
+.markdown-body .markdown-alert {
+  padding: var(--base-size-8) var(--base-size-16);
+  margin-bottom: var(--base-size-16);
+  color: inherit;
+  border-left: .25em solid var(--borderColor-default);
+}
+
+.markdown-body .markdown-alert>:first-child {
+  margin-top: 0;
+}
+
+.markdown-body .markdown-alert>:last-child {
+  margin-bottom: 0;
+}
+
+.markdown-body .markdown-alert .markdown-alert-title {
+  display: flex;
+  font-weight: var(--base-text-weight-medium, 500);
+  align-items: center;
+  line-height: 1;
+}
+
+.markdown-body .markdown-alert.markdown-alert-note {
+  border-left-color: var(--borderColor-accent-emphasis);
+}
+
+.markdown-body .markdown-alert.markdown-alert-note .markdown-alert-title {
+  color: var(--fgColor-accent);
+}
+
+.markdown-body .markdown-alert.markdown-alert-important {
+  border-left-color: var(--borderColor-done-emphasis);
+}
+
+.markdown-body .markdown-alert.markdown-alert-important .markdown-alert-title {
+  color: var(--fgColor-done);
+}
+
+.markdown-body .markdown-alert.markdown-alert-warning {
+  border-left-color: var(--borderColor-attention-emphasis);
+}
+
+.markdown-body .markdown-alert.markdown-alert-warning .markdown-alert-title {
+  color: var(--fgColor-attention);
+}
+
+.markdown-body .markdown-alert.markdown-alert-tip {
+  border-left-color: var(--borderColor-success-emphasis);
+}
+
+.markdown-body .markdown-alert.markdown-alert-tip .markdown-alert-title {
+  color: var(--fgColor-success);
+}
+
+.markdown-body .markdown-alert.markdown-alert-caution {
+  border-left-color: var(--borderColor-danger-emphasis);
+}
+
+.markdown-body .markdown-alert.markdown-alert-caution .markdown-alert-title {
+  color: var(--fgColor-danger);
+}
+
+.markdown-body>*:first-child>.heading-element:first-child {
+  margin-top: 0 !important;
+}
+
+.markdown-body .highlight pre:has(+.zeroclipboard-container) {
+  min-height: 52px;
+}
+
+
+</style>
+<style>
+  .markdown-body { box-sizing: border-box; max-width: 980px; margin: 0 auto; padding: 45px; }
+  @media (max-width: 767px) { .markdown-body { padding: 15px; } }
+</style>
+</head>
+<body>
+<article class="markdown-body">
+<h1 id="_1">初級指南</h1>
+<h2 id="procoo">開始使用 Procoo 前</h2>
+<h3 id="procoo_1">下載 Procoo</h3>
+<p>點擊 <code>install_procoo_qt.bat</code> 即可自動安裝 Procoo 所需的依賴。</p>
+<p>第一次使用前需在 <code>config/config.yaml</code> 設定 LLM 服務的 base URL 方能使用 LLM 功能。</p>
+<h3 id="procoo_2">開啟 Procoo</h3>
+<p>點擊 <code>start_procoo_qt.bat</code> 即可開啟 Procoo。</p>
+<h3 id="procoo_3">更新 Procoo</h3>
+<p>點擊 <code>update_procoo_qt.bat</code> 即可更新 Procoo。</p>
+<p>請注意，軟體更新可能會更改 Procoo 的依賴或 API，使現有 skill 或 automation 失效，因此除非有明顯軟體問題，並不建議更新軟體。</p>
+<h2 id="_2">你的第一次對話</h2>
+<h3 id="_3">你看到的畫面</h3>
+<p><img alt="001.png" src="sources/1-1_procoo_nagivation_basic/img/001.png"></p>
+<p>當你第一次開啟 Procoo 後，你會見到一個空白的面板，其各部份為：</p>
+<ol>
+<li>
+<p>功能列</p>
+</li>
+<li>
+<p>對話標籤列</p>
+</li>
+<li>
+<p>對話記錄區</p>
+</li>
+<li>
+<p>技能側欄</p>
+</li>
+<li>
+<p>對話狀態條</p>
+</li>
+<li>
+<p>輸入列</p>
+</li>
+</ol>
+<h3 id="_4">開始新對話</h3>
+<p>若面板尚未建立對話標籤，點選對話標籤列上的「+」新增一個。接著在輸入列輸入文字，按 Enter 或點選 Send，即可開始對話。</p>
+<p>隨著 LLM 開始運作，對話記錄區會陸續出現卡片：LLM 進行思考、呼叫工具、讀取結果、最後給出回答。LLM 會持續運行，直到它判定任務完成為止。</p>
+<h3 id="_5">對話卡片</h3>
+<p>LLM 回應中的每個環節會在對話記錄區中形成一張卡片，並依發生的順序排列。卡片類型如下：</p>
+<table>
+<thead>
+<tr>
+<th>卡片</th>
+<th>顏色</th>
+<th>內容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>User</td>
+<td>綠色</td>
+<td>你所發送的內容</td>
+</tr>
+<tr>
+<td>Thinking</td>
+<td>藍色</td>
+<td>LLM 的思考過程</td>
+</tr>
+<tr>
+<td>Response</td>
+<td>橙色</td>
+<td>正式的回答內容</td>
+</tr>
+<tr>
+<td>Tool Call</td>
+<td>紫色</td>
+<td>呼叫工具</td>
+</tr>
+<tr>
+<td>Tool Result</td>
+<td>紫色</td>
+<td>工具的輸出結果</td>
+</tr>
+<tr>
+<td>Context banner</td>
+<td>灰色／橙色</td>
+<td>對話中 Skill 的內容；初始 Skill 為置頂灰色卡片，若中途變更 Skill，更新內容以橙色卡片顯示</td>
+</tr>
+</tbody>
+</table>
+<p>每張卡片的標題列顯示圖示、標題、該卡的 token 數量與摺疊箭頭。回應執行期間，只有最近 12 張卡片保持展開；更早的卡片會摺疊，點擊後才展開。</p>
+<p>卡片標題上的垃圾桶圖示會刪除該卡片所屬的整個回應；User 卡片上的重新載入圖示則會從該則訊息重新生成，並捨棄其後的所有內容。</p>
+<h3 id="_6">對話標籤</h3>
+<p><img alt="008.png" src="sources/1-1_procoo_nagivation_basic/img/008.png"></p>
+<p>每個對話標籤上的顏色小點顯示該對話目前的狀態：</p>
+<table>
+<thead>
+<tr>
+<th>圓點</th>
+<th>狀態</th>
+<th>含義</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>灰色</td>
+<td>空白</td>
+<td>已建立，尚無訊息</td>
+</tr>
+<tr>
+<td>藍色（閃爍）</td>
+<td>執行中</td>
+<td>正在生成</td>
+</tr>
+<tr>
+<td>橙色（閃爍）</td>
+<td>等待審批</td>
+<td>生成中，因等待工具審批列而暫停</td>
+</tr>
+<tr>
+<td>綠色</td>
+<td>已完成</td>
+<td>已有訊息，目前閒置</td>
+</tr>
+<tr>
+<td>紅色</td>
+<td>錯誤</td>
+<td>上一回應失敗，或由你手動停止</td>
+</tr>
+</tbody>
+</table>
+<p>對話標籤列上的「+」會在同一面板內開啟新對話，並沿用目前對話的技能、工具權限與 LLM 設定。「×」會刪除該對話，其檔案無法復原。</p>
+<h3 id="_7">輸入列</h3>
+<p><img alt="004.png" src="sources/1-1_procoo_nagivation_basic/img/004.png"></p>
+<p>輸入列位於面板底部。在輸入框輸入文字後，按 Enter 或點選 Send 即可送出訊息。對話生成期間，Send 按鈕會變為 Stop。</p>
+<p>滑鼠指標移至輸入列右下角時，會顯示隱藏的控制項，勾選可鎖定 Enter 鍵，方便輸入多行文字而不致誤送出。滑鼠指標移至對話列右下角會顯示隱藏的自動捲動控制，點選時對話會自動捲動到底部。當使用者手動將對話列捲動到底時會自動開啟自動捲動，再次點選或向上捲動對話時會退出。</p>
+<p>停止回應後，已產出的內容會保留，對話標記為已停止。</p>
+<h3 id="_8">工具審批列</h3>
+<p><img alt="003.png" src="sources/1-1_procoo_nagivation_basic/img/003.png"></p>
+<p>工具審批列顯示在輸入列上方。當 LLM 呼叫設為 Ask 權限的工具時，生成會暫停，工具審批列會列出工具名稱與其擬輸入的參數。</p>
+<p>批准執行工具後，回應會繼續。拒絕執行工具則跳過該次呼叫，並告知 LLM 執行已被拒絕。</p>
+<p>只有 Ask 權限會觸發審批。Allow 權限會直接執行；Block 權限則在 LLM 看到任何內容之前就拒絕。</p>
+<p>審批只屬於單一對話。正在等待審批的對話標籤會顯示橙色小點，方便你切換對話標籤後找回。</p>
+<h3 id="_9">對話狀態條</h3>
+<p><img alt="002.png" src="sources/1-1_procoo_nagivation_basic/img/002.png"></p>
+<p>對話狀態條位於輸入列上方，顯示目前對話的四個數值：</p>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>含義</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>已啟動（藍）</td>
+<td>已載入的技能數量</td>
+</tr>
+<tr>
+<td>Allow／Ask／Block（綠／橙／紅）</td>
+<td>各工具權限下的工具數量</td>
+</tr>
+<tr>
+<td>LLM</td>
+<td>該對話使用的 LLM 名稱</td>
+</tr>
+<tr>
+<td>Token</td>
+<td>該對話在所有回應累計產出的 token 數量</td>
+</tr>
+</tbody>
+</table>
+<p>輸入 token 數量會隨對話增長而上升，逐漸逼近 LLM 的上下文視窗上限。一旦超過設定的上限，Procoo 會請 LLM 摘要對話，並以該摘要開啟新對話，把先前的工作濃縮為新對話的開場上下文。</p>
+<h3 id="_10">多分屏視窗</h3>
+<p><img alt="005.png" src="sources/1-1_procoo_nagivation_basic/img/005.png"></p>
+<p>Procoo 支援最多至 4 個並排的分屏視窗。拖曳對話標籤至視窗任何半邊即可啟用分屏。</p>
+<p>每個分屏的對話都是獨立運作，以便利並行的多任務工作。</p>
+<p>當關閉分屏中最後的對話標籤時，分屏會跟隨自動關閉。</p>
+<hr>
+<h2 id="_11">技能</h2>
+<h3 id="_12">操作技能側欄</h3>
+<p><img alt="006.png" src="sources/1-1_procoo_nagivation_basic/img/006.png"></p>
+<p>每個面板的右緣有一條窄軌，點擊後會展開技能側欄。側欄展開時，可拖曳其左邊緣調整寬度，或點擊側欄以外的任意位置關閉。 以下為其各部份：</p>
+<ol>
+<li>
+<p>選擇 LLM。 此下拉選單列出所有 LLM，並標記目前對話使用的 LLM。你可在此切換 LLM。新選擇的 LLM 會在下一次輸入時使用。</p>
+</li>
+<li>
+<p>Preset。 選取 Preset 即可快速套用已儲存的技能組合和工具設定。 在輸入框中輸入名字後按 Save 可將目前的技能組合與工具設定儲存作 Preset。按 Delete 可刪除目前選擇的 Preset。</p>
+</li>
+<li>
+<p>搜尋。 搜尋欄可依名稱過濾技能。點擊「×」可清除搜尋。</p>
+</li>
+<li>
+<p>技能列表。 在此可勾選並啟用技能，其內容及工具會加入系統提示詞。</p>
+</li>
+<li>
+<p>工具列表。 在此可選擇各工具的權限。Allow 會直接執行；Ask 會在執行前於工具審批列暫停；Block 會在 LLM 看到任何內容之前就拒絕。請依你對工具的信任程度設定對應權限。</p>
+</li>
+<li>
+<p>編輯器。 編輯器提供快速視窗檢視及修改技能內容。</p>
+</li>
+</ol>
+<h3 id="_13">技能是什麼、如何運作</h3>
+<p>什麼是一個「技能」？你可以將技能當作一份事前打包好交付給 LLM 的知識，讓它能完成某項工作：關於該工作，它應遵循的步驟、應遵守的規範、應呼叫的工具等等。沒有技能，你就得在每次對話中重新輸入這些內容，或是要 LLM 每次從頭摸索。</p>
+<p>技能是知識與具體文件的融合。它的本體是一個資料夾，內含 <code>SKILL.md</code> 檔案，當中寫著你要交代 LLM 的知識或資訊，再配以文件、工具或資料庫等完成工作必要的東西。</p>
+<p>在 Procoo 此程式中，技能被放在 <code>capabilities/skills/</code> 目錄，並在技能側欄的技能列表中勾選使用。</p>
+<p>在技能側欄勾選一個技能後，每個回應都會發生兩件事：</p>
+<ol>
+<li>技能的完整指令會加入系統提示詞，供 LLM 每個回應讀取。</li>
+<li>技能 <code>scripts/</code> 目錄中的每個腳本，都會註冊為 LLM 可呼叫的工具。LLM 透過 docstring 了解工具的功能、參數與適用時機。</li>
+</ol>
+<h3 id="_14">兩個內建技能</h3>
+<p>在 Procoo 中，有兩個預先安裝的技能：<code>basic-ops</code> 與 <code>agent-principle</code>。這兩個技能共同把原始 LLM 從聊天機械人變成能實際執行工作的代理人。</p>
+<p><strong>basic-ops：基本操作</strong></p>
+<p><code>basic-ops</code> 賦予代理人操作本機檔案的能力。它給予代理人一組工具，用於讀取檔案與文件、建立與編輯檔案、搜尋目錄、執行程式碼或 shell 指令，以及管理記錄資料庫。</p>
+<p>少了 <code>basic-ops</code>，LLM 只能對話，無法觸及電腦上的任何內容。有了它，代理人便能讀取程式碼、編輯檔案、搜尋專案、執行測試並儲存記錄。這正是「對話」與「實際執行」的差別。</p>
+<p><strong>agent-principle：代理人法則</strong></p>
+<p><code>agent-principle</code> 賦予代理人一套工作法則，涵蓋四個階段：</p>
+<table>
+<thead>
+<tr>
+<th>階段</th>
+<th>內容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>對齊</td>
+<td>動工前：閱讀技能說明與參考資料，確認目標、產出形式、檢查項目與假設。待使用者確認後再開始。</td>
+</tr>
+<tr>
+<td>推進</td>
+<td>依約定的方法執行至完成。遇有歧義時提問，材料足以判斷時做出決定並記錄，保持推進。</td>
+</tr>
+<tr>
+<td>檢查</td>
+<td>以對齊階段約定的檢查項目驗證成果；未達標則回到推進階段。</td>
+</tr>
+<tr>
+<td>結束與學習</td>
+<td>報告成果與偏離之處，詢問哪些方面未達標。從使用者的回饋中提煉教訓，經確認後寫入技能或參考資料。</td>
+</tr>
+</tbody>
+</table>
+<p>你信任一個工作者，是因為他會先確認你要什麼、交付前自己檢視成果、出問題時如實告知。上面四個階段的代理人法則做的就是這些：它要求代理人在動工前跟你確認目標；在推進工作期間，如有風險就提問、答案明確時自行判斷；在交付前用事先設定的標準檢視產出；完結時告知與事前資訊有偏離之處與能改進的部份，使同一錯誤不再重演。</p>
+<p>少了 <code>agent-principle</code>，LLM 便會隨意前進，無論輸出了什麼都回報成功。有了它，LLM 才能成為可以信任的存在。</p>
+<p><strong>執行能力＋工作方法＝代理人</strong></p>
+<p><code>basic-ops</code> 給予代理人基本能力，<code>agent-principle</code> 給予代理人工作的基本法則。LLM 本身是無狀態的純數字模型：你輸入資料、它輸出文字。賦予它工具與方法，它才能成為一個能自行操作電腦、讀取資料、逐步推進的工作代理人。</p>
+<h3 id="_15">技能可以放的三種東西</h3>
+<p>技能把原本每次對話都得重新輸入的內容，變成 LLM 日後每次需要時即可套用的常駐知識。技能可容納的內容有三類：</p>
+<table>
+<thead>
+<tr>
+<th>類型</th>
+<th>說明</th>
+<th>形式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>程序</td>
+<td>執行某項任務的步驟</td>
+<td>「當使用者要求 X 時：步驟一、步驟二、步驟三」</td>
+</tr>
+<tr>
+<td>資訊</td>
+<td>LLM 不具備但應知的背景知識</td>
+<td>「我們的部署管線運作方式如下：……」</td>
+</tr>
+<tr>
+<td>腳本</td>
+<td>供 LLM 執行的程式</td>
+<td>SKILL.md 中寫明「使用者要求資料時呼叫 <code>collect.py</code>」，由 <code>collect.py</code> 執行實際工作</td>
+</tr>
+</tbody>
+</table>
+<p>程序是你希望 LLM 依循的步驟。資訊是你提供給 LLM 的背景知識，例如命名規範、資料庫結構、公司政策。腳本是你撰寫好供 LLM 執行的程式；SKILL.md 只說明呼叫時機與參數，實際工作由程式碼完成。</p>
+<p>三者的共同點是：技能把知識從鍵盤移到磁碟上的檔案中，讓 LLM 讀取後即可套用，不必再由你重複輸入。</p>
+<h3 id="_16">技能為什麼讓代理人越來越強</h3>
+<p>在技能的語境中，「學習」不是重新訓練 LLM，LLM 的權重並未改變。當我們說代理人從技能中學到東西時，指的是磁碟上的技能檔案被實質地修改，讓下一次類似的任務執行得更順。</p>
+<p>改進技能有三種編輯操作。<strong>新增</strong>用於補入新出現的步驟、邊界情況或範例；<strong>修正</strong>用於改寫錯誤的步驟，或把描述寫得更清楚；<strong>移除</strong>用於刪除過時或有害的內容，例如失效的腳本或過時的步驟。只增不刪會使技能臃腫且自相矛盾，因此三種操作缺一不可。</p>
+<p>這些編輯構成一個循環：執行（用技能執行任務）、觀察（是否成功、在哪裡卡住）、診斷（知識不足則新增，知識有誤則修正，知識過時則移除）、套用（進行編輯）、驗證（重新執行任務，確認修改有效且未破壞其他部分）。</p>
+<p>長遠來看，持續改進的技能集會產生複利效果：每項任務都比前一次略為輕鬆，技能日益精確，代理人持續進步，而 LLM 的權重絲毫未變。</p>
+<hr>
+<h2 id="_17">建立技能集的心法</h2>
+<h3 id="_18">為什麼、何時建技能</h3>
+<p>什麼時候該建立新技能？非常簡單：當你發現自己每次對話都在輸入相同的指令或背景知識，就該自問：這些內容是不是 LLM 每次做這工作時都需要？把它寫下來是不是會讓工作更加輕鬆？</p>
+<p>若答案是「對」，就該納入技能，成為 LLM 可反覆讀取的常駐知識。</p>
+<p>技能的本質，就是把知識從鍵盤移到磁碟上的檔案中，讓 LLM 在每個相關回應都能讀取並套用，不必再由你重複輸入，讓每一次的工作都更加輕鬆。</p>
+<h3 id="_19">直接技能</h3>
+<p>直接技能的職責很明確：直接去進行一些行為。例如執行某項操作，或是觀測某項狀態並回報結果。</p>
+<p>程序化批次輸出檔案、查閱文件庫並總結摘要、或整理資料夾，都是直接技能的典型範例。它們的共同特徵是邊界清晰：輸入明確、職責單一、輸出明確，因此可以獨立測試，無須顧慮技能集中的其他部分。</p>
+<p>這也是最好理解的類型，通常是多數人撰寫的第一個技能。當你注意到一項反覆進行的工作，只要寫下步驟或腳本，一個直接技能便成形了。</p>
+<h3 id="_20">間接技能</h3>
+<p>間接技能的職責，與直接技能不同：它本身不明確產出動作，而是讓其他技能運作得更好。它保存的是讓直接技能能正確執行工作所需的背景知識、規範、模板與參考資料。</p>
+<p>什麼時候需要它？當多個技能都需要同一塊背景知識時，與其把該背景複製到全部技能之中，不如抽離出來，建立一個共用的間接技能。其他技能都指向它，日後背景變更時只需修改一處。</p>
+<h3 id="_21">技能整合</h3>
+<p>隨著使用時間和工作量的增長，你會發現技能集越積越多。例如，你有一個流程要讀取試算表、清理資料、再寫出摘要，為此你先後為每個步驟寫了技能，但每次都得把它們一一勾選。整合就是把這三個技能重寫在一起，串成一條流程，只要啟動一次，三個步驟便依次跑完，不必每次逐一勾選。</p>
+<hr>
+<h2 id="procoo_4">Procoo 的其他部分</h2>
+<h3 id="_22">工作階段</h3>
+<p><img alt="007.png" src="sources/1-1_procoo_nagivation_basic/img/007.png"></p>
+<p>工作階段是可儲存你對話及其面板配置、可命名的群組。點擊功能列的工作階段名稱即可開啟清單，從中切換、以「+」建立，或刪除既有工作階段。刪除工作階段會同時刪除其下的所有對話。</p>
+<p>工作階段可用來區隔不同的工作脈絡：一個用於寫程式，一個用於寫作，一個用於研究。每個工作階段各自保有獨立的技能、工具與面板配置。</p>
+<h3 id="_23">多視窗</h3>
+<p>清單中的「+ Win」會開啟第二個視窗，執行另一個工作階段；該視窗有自己的面板、對話標籤與技能側欄。兩個視窗共用同一份工作階段清單，因此任一個視窗建立的工作階段，都會立即出現在另一個視窗，不須重新整理。</p>
+<h3 id="_24">編輯器</h3>
+<p>編輯器是一個獨立視窗，包含檔案樹與程式碼區。開啟途徑有三：技能側欄中的 Open Editor、錯誤通知上的 Debug，以及自動程序卡片上的 Edit。</p>
+<p>檔案開啟時為唯讀。點選 Edit 可解鎖緩衝區，修改完成後按 Save 寫入磁碟，或按 Cancel 捨棄變更。</p>
+<h3 id="_25">自動程序</h3>
+<p>自動程序是一個依 cron 排程或 HTTP 事件觸發而執行的腳本，存放於 <code>capabilities/automations/</code> 目錄下，以一個內含 <code>AUTOMATION.py</code> 的資料夾為單位。</p>
+<p>Automation 頁面列出 Procoo 找到的所有自動程序項目，各以一張卡片呈現。每張卡片顯示名稱、描述、觸發類型、排程或事件，以及最近一次執行的結果。卡片上的開關用於啟用或停用該自動程序；Run now 會立刻啟動，結果以通知形式呈現；Edit 則在編輯器中開啟其 <code>AUTOMATION.py</code>。</p>
+<p>通知顯示於 Notification 頁面，附有三種徽章：灰色代表 Log、橙色代表 Info、紅色代表 Error。錯誤卡片提供 Debug 按鈕，可在編輯器中開啟失敗的自動程序項目。</p>
+<h3 id="obsidian">Obsidian 外掛</h3>
+<p>本機控制伺服器（連接埠 12841）讓 Obsidian 能開啟 Procoo 工作階段。筆記中標記的文字片段會儲存一個工作階段 ID；透過右鍵選單，可以開啟該工作階段，或從選取的文字建立新的工作階段。</p>
+<p>這個功能把筆記與代理人的工作串接起來：寫一篇筆記、標記相關片段，然後開啟一直在處理該內容的工作階段。</p>
+<hr>
+<h2 id="_26">設定檔</h2>
+<p>所有設定都集中在 <code>config/config.yaml</code>。開始使用時，請複製版本庫中的範本 <code>config/config_template.yaml</code>。</p>
+<table>
+<thead>
+<tr>
+<th>區段</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>llm</code></td>
+<td>下拉選單中的 LLM 清單；其中一個設為 <code>default: true</code></td>
+</tr>
+<tr>
+<td><code>paths</code></td>
+<td>技能、自動程序與對話資料的存放路徑</td>
+</tr>
+<tr>
+<td><code>limits</code></td>
+<td>觸發自動摘要的位元組／token 上限</td>
+</tr>
+<tr>
+<td><code>agent</code></td>
+<td>基礎系統提示詞與摘要提示詞</td>
+</tr>
+<tr>
+<td><code>server</code> / <code>control_server</code> / <code>subagent</code></td>
+<td>本機 HTTP 伺服器連接埠與 API 金鑰</td>
+</tr>
+<tr>
+<td><code>basic_ops</code></td>
+<td><code>read_file</code> 與 <code>access_db</code> 所呼叫的外部服務網址（OCR、語意搜尋）</td>
+</tr>
+</tbody>
+</table>
+</article>
+</body>
+</html>
