@@ -108,7 +108,7 @@ full runtime rebuild. `ErrorNotifier` fans every
 | Context | Consumed by |
 |---|---|
 | `session` | `SessionSelector.qml`; `SplitWorkspace.qml` (`maxPanels`, `panelOrder`, `panelCount`, `panelAt`, split/move slots) |
-| `chat` | `ChatPanel.qml` (send/stop/approve per chat) |
+| `chat` | `ChatPanel.qml` (send/stop/approve per chat; `drop.urls` → `_format_file_drop` for file drops) |
 | `skill` | `SkillDock.qml` (per-panel skill/tool config) |
 | `windows` | `TitleBar.qml` (`new_window`), `Main.qml` / `ChatWindow.qml` (`show_editor` / `show_history`) |
 | `editor` | `EditorWindow.qml` / `EditorPanel.qml` |

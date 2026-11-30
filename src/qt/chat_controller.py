@@ -14,10 +14,11 @@ from collections.abc import Coroutine
 import hashlib
 import logging
 import os
+from pathlib import Path
 import time
 from typing import TYPE_CHECKING, Any, cast
 
-from PySide6.QtCore import Property, QObject, Signal, Slot
+from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 
 from ..chat.manager import chat_manager
 from .chat_items import build_user_item, build_waiting_item
@@ -356,6 +357,30 @@ class ChatController(QObject):
             return
         self._append_user_message(chat_id, message)
         self._launch_generation(chat_id, message)
+
+    # ------------------------------------------------------------------
+    #  Slot: Format dropped files
+    # ------------------------------------------------------------------
+
+    @Slot("QList<QUrl>", result=str)
+    def _format_file_drop(self, urls: list[QUrl]) -> str:
+        """Format dropped local file URLs as quoted absolute paths.
+
+        Args:
+            urls: QML ``drop.urls`` values.
+
+        Returns:
+            Space-separated quoted absolute paths for local files; non-local
+            URLs are ignored.
+        """
+        formatted: list[str] = []
+        for url in urls:
+            if not url.isLocalFile():
+                continue
+            path = Path(url.toLocalFile()).resolve(strict=False)
+            escaped = str(path).replace('"', '\\"')
+            formatted.append(f'"{escaped}"')
+        return " ".join(formatted)
 
     # ------------------------------------------------------------------
     #  Slot: Stop / Regenerate / Approve / Deny / Delete

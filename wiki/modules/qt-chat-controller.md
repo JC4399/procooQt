@@ -27,6 +27,8 @@ Related: [`chat-worker`](chat-worker.md), [`chat-render`](chat-render.md), [`qt-
   `_rebuild_changed_panels` when a split/move rebinds a panel to a different
   chat. A populated model is merged; chats without a worker are skipped and
   hydrated by the session controller's `_open_changed_panels` instead.
+- `_format_file_drop(urls)` — turn QML `drop.urls` into quoted absolute paths
+  for dropped local files; non-local URLs are ignored.
 - Per-chat action slots (`_handle_send_for`, `_handle_stop_for`,
   `_handle_regenerate_for`, `_handle_delete_turn_for`, `_handle_regenerate_from_for`,
   `_handle_approve_for`, `_handle_deny_for`) plus focused-chat wrappers.
@@ -63,6 +65,13 @@ Related: [`chat-worker`](chat-worker.md), [`chat-render`](chat-render.md), [`qt-
 | `config_updated` | `str, object` | A worker live-config change (skill sync) |
 
 ## Steps / Flow
+
+### Dropped file formatting (`_format_file_drop(urls)`)
+
+1. Read QML's `drop.urls` values (`QUrl` objects or URL strings).
+2. Keep only local files; resolve each path natively with `Path`.
+3. Quote each path and return them space-separated for `ChatPanel.appendToInput`.
+4. Ignore non-local URLs and leave chat state untouched.
 
 ### Send (`_handle_send_for(chat_id, text)`)
 
@@ -214,6 +223,7 @@ cold chats, which hydrates them and attaches their worker.
 | `def _append_user_message(self, chat_id, text)` / `_append_waiting_placeholder` | chat | `None` | optimistic `append_item` | inserts rows |
 | `def _refresh_sidebar(self)` | — | `None` | debounced off-thread refresh | — |
 | `def _spawn(self, coro)` | coro | `None` | `ensure_future` + track | — |
+| `@Slot("QList<QUrl>", result=str) def _format_file_drop(self, urls)` | QML `drop.urls` | `str` | local URLs → quoted absolute paths joined by spaces | Ignores non-local URLs; no chat state change |
 
 `_content_hash` builds the optimistic user-row key; `delete_bounds` (from
 `chat_render`) maps a card to its message range for non-live deletes.

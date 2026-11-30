@@ -227,7 +227,9 @@ Markdown rendering is still GIL-limited, and LaTeX/matplotlib is serialized.
 ## Data flow (one user message)
 
 ```
-user submits (Enter / Send button; Enter lock hides in input row) → ChatPanel.submit
+user submits (Enter / Send button; Enter lock hides in input row)
+  │  optional pre-step: dropped files appended to input.text (file-drop-flow)
+  → ChatPanel.submit
   → chat._handle_send_for(chat_id, text)     [optimistic user + waiting rows]
   → _launch_generation → _start_turn
      → session._hydrate_chat (build/restore Agent)
@@ -241,4 +243,5 @@ user submits (Enter / Send button; Enter lock hides in input row) → ChatPanel.
   → _finalize (worker): final plan + chat JSON persist + compaction check
 ```
 
-Full detail in [`flows/agent-turn-flow`](flows/agent-turn-flow.md).
+Full detail in [`flows/agent-turn-flow`](flows/agent-turn-flow.md); file drop
+input preparation is covered in [`flows/file-drop-flow`](flows/file-drop-flow.md).

@@ -14,6 +14,8 @@ Rectangle {
     // Split-drop hint from the workspace: "" (none), "left", "right", or "move".
     property string dropHint: ""
 
+    property bool fileDropActive: false
+
     // Height of the tab bar region (used by the workspace to detect "move" drops).
     readonly property real tabBarHeight: 30
 
@@ -170,7 +172,7 @@ Rectangle {
 
                     background: Rectangle {
                         color: Theme.colors.inputFill
-                        border.color: input.activeFocus
+                        border.color: (input.activeFocus || panel.fileDropActive)
                                       ? Theme.colors.inputFocusedBorder
                                       : Theme.colors.inputBorder
                         border.width: 1
@@ -254,6 +256,34 @@ Rectangle {
         }
     }
 
+    DropArea {
+        anchors.fill: parent
+        z: 36
+        keys: ["text/uri-list"]
+
+        onEntered: function (drag) {
+            if (!drag.hasUrls || !input.enabled) {
+                drag.accepted = false
+                return
+            }
+            panel.fileDropActive = true
+            drag.accepted = true
+        }
+
+        onExited: panel.fileDropActive = false
+
+        onDropped: function (drop) {
+            panel.fileDropActive = false
+            if (!input.enabled) {
+                drop.accepted = false
+                return
+            }
+            const formatted = chat._format_file_drop(drop.urls)
+            panel.appendToInput(formatted)
+            drop.accepted = formatted.length > 0
+        }
+    }
+
     // ------------------------------------------------------------------
     //  Split drop indicator
     // ------------------------------------------------------------------
@@ -310,6 +340,15 @@ Rectangle {
         const transcript = panel.activeTranscript()
         if (transcript)
             transcript.clearCaretFocus()
+    }
+
+    function appendToInput(text) {
+        if (!text || !input.enabled)
+            return
+        const spacer = input.text.length > 0 && !/\s$/.test(input.text) ? " " : ""
+        input.insert(input.text.length, spacer + text)
+        input.cursorPosition = input.text.length
+        input.forceActiveFocus()
     }
 
     function submit() {

@@ -41,6 +41,7 @@ Python controllers and list models on a single `qasync` event loop.
 | Feature | Where |
 |---|---|
 | Split workspace + title-bar session selector (QML) | [`qt-ui`](modules/qt-ui.md) |
+| Drag-and-drop file paths into a chat panel input | [`file-drop-flow`](flows/file-drop-flow.md) |
 | Per-session multi-window (primary + secondary windows) | [`qt-window-manager`](modules/qt-window-manager.md) |
 | Native edge resize + Aero Snap for the frameless window | [`qt-native-frame`](modules/qt-native-frame.md) |
 | qasync Qt-timer leak workaround (streaming handle exhaustion) | [`qt-qasync-timer-fix`](modules/qt-qasync-timer-fix.md) |
@@ -116,6 +117,7 @@ module). `capabilities_dir` points at `./capabilities`;
 ### Cross-module flows
 
 - [Agent turn flow](flows/agent-turn-flow.md)
+- [File drop flow](flows/file-drop-flow.md)
 - [Tool approval flow](flows/tool-approval-flow.md)
 - [Chat lifecycle flow](flows/chat-lifecycle-flow.md)
 - [Config sync flow](flows/config-sync-flow.md)

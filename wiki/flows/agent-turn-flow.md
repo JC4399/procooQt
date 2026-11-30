@@ -3,7 +3,7 @@
 How one user message becomes a streamed assistant response (with tools), now run
 on a per-chat worker thread.
 
-Related: [`chat-worker`](../modules/chat-worker.md), [`chat-render`](../modules/chat-render.md), [`chat-agent`](../modules/chat-agent.md), [`qt-chat-controller`](../modules/qt-chat-controller.md), [`chat-llm`](../modules/chat-llm.md).
+Related: [`chat-worker`](../modules/chat-worker.md), [`chat-render`](../modules/chat-render.md), [`chat-agent`](../modules/chat-agent.md), [`qt-chat-controller`](../modules/qt-chat-controller.md), [`chat-llm`](../modules/chat-llm.md), [`file-drop-flow`](file-drop-flow.md).
 
 ## Sequence
 
@@ -11,6 +11,8 @@ Related: [`chat-worker`](../modules/chat-worker.md), [`chat-render`](../modules/
 GUI thread                                  Per-chat worker thread (asyncio loop)
 ──────────                                  ──────────────────────────────────────
 user submits (ChatPanel Send / Enter)
+  │  optional pre-step: dropped files → ChatPanel.appendToInput → input.text
+  │                     (see file-drop-flow)
   │
 ChatPanel.submit → chat._handle_send_for(chat_id, text)
   │  validate non-empty + active chat + not busy
