@@ -20,7 +20,8 @@ Related: [`chat-worker`](chat-worker.md), [`qt-chat-items`](qt-chat-items.md), [
 - `ChatRenderer.build_stream_update(...) -> list[(row, values)]` — throttled
   in-place streaming body updates.
 - `build_context_snapshot(agent) -> dict` — the persisted context snapshot.
-- Shared helpers (`assistant_decision`, `delete_bounds`, `accumulate_tokens`, …).
+- Shared helpers (`assistant_decision`, `delete_bounds`, `accumulate_tokens`, …);
+  `delete_bounds` truncates the tail for user cards.
 
 ## Steps / Flow
 
@@ -60,7 +61,7 @@ still queued for the GUI thread (keys and items must stay the same length for
 | `def content_hash(data)` | str/list | 16-char digest | — | — |
 | `def assistant_decision(msg)` | assistant message | decision dict | — | — |
 | `def is_waiting_for_assistant(messages, is_busy)` | messages, busy | bool | — | — |
-| `def delete_bounds(messages, msg_index)` | messages, index | `(start, end)` | — | — |
+| `def delete_bounds(messages, msg_index)` | messages, index | `(start, end)`; user cards return the tail from the index | — | — |
 | `def accumulate_tokens(text, previous, current)` | text, prefix, count | int | suffix count | — |
 | `def build_context_snapshot(agent)` | agent | snapshot dict | reads agent config | — |
 | `ChatRenderer.build_plan(messages, snapshot, banners, is_busy)` | inputs | `RenderPlan` | initial banner → anchored banners interleaved with rows → pending | populates `item_cache`, records indices |

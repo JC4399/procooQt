@@ -172,7 +172,8 @@ The live chat's `Agent.messages` is owned by its worker thread, so the
 
 The GUI never reads `Agent.messages`; `ChatState.message_count` and
 `token_usage` signals keep panels and the sidebar in sync. Non-live chats are
-edited directly through `ChatStore`.
+edited directly through `ChatStore`; a user-card delete truncates the stored
+message tail and prunes stored banners from the truncation point onward.
 
 ## Delete chat (`ChatTabBar` × → `session._handle_delete_chat`)
 

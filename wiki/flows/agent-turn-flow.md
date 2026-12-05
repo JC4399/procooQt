@@ -112,11 +112,13 @@ on the GUI thread and reads the chat store off-thread.
 Card headers carry two actions (disabled while busy) that route to worker
 commands:
 
-- **Delete message** — `_handle_delete_turn_for` → `worker.delete_turn(msg_index)`.
-  `delete_bounds` maps the card to its message object and removes only that
-  object plus the minimum needed to keep the history valid. The worker mutates
-  `Agent.messages`, resets the render cache, persists, and emits a new plan. A
-  chat with no live worker edits the stored record directly.
+- **Delete a user card** — `_handle_delete_turn_for` → `worker.delete_turn(msg_index)`.
+  `delete_bounds` returns `[msg_index, len(messages))`, so the clicked input and
+  every message after it are removed. The worker drops banners anchored from the
+  truncation point onward, resets the render cache, persists, and emits a new
+  plan. A chat with no live worker applies the same bounds and also prunes stored
+  banners. Deleting an assistant/tool card still removes only its local message
+  group plus the minimum needed to keep the history valid.
 - **Regenerate from a user card** — `_handle_regenerate_from_for` →
   `worker.regenerate_from(msg_index, gen)`. The worker truncates `messages` to
   before that user message, persists, rebuilds, then starts a fresh turn.

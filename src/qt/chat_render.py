@@ -165,8 +165,10 @@ def count_trailing_tool_results(messages: list[dict], after_idx: int) -> int:
 def delete_bounds(messages: list[dict], msg_index: int) -> tuple[int, int]:
     """Return the ``[start, end)`` range to remove for one card delete.
 
-    Each card maps to one message object; only the minimum extra messages
-    required to keep the OpenAI sequence valid go with it.
+    Deleting a user card removes that input and every message after it, so the
+    chat returns to the state immediately before that user message. Assistant
+    and tool cards still remove only the minimum extra messages needed to keep
+    the OpenAI sequence valid.
 
     Args:
         messages: The full message list.
@@ -175,9 +177,11 @@ def delete_bounds(messages: list[dict], msg_index: int) -> tuple[int, int]:
     Returns:
         The half-open ``(start, end)`` range to remove.
     """
+    role = messages[msg_index].get("role", "")
+    if role == "user":
+        return msg_index, len(messages)
     start = msg_index
     end = msg_index + 1
-    role = messages[msg_index].get("role", "")
     if role == "assistant":
         end += count_trailing_tool_results(messages, msg_index)
     elif role == "tool":

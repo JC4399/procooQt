@@ -73,19 +73,20 @@ skipped, and the `Connections` target is nulled for banners so the
 attached.
 
 `CardBase` carries two header actions driven by `msgIndex` (the source message
-index, `-1` for derived cards): a delete icon on every message card
-(`fa-trash` `U+F1F8`) removes the turn containing that card, and a reload icon
-(`fa-refresh` `U+F021`) on user cards regenerates from that message. Both are
-rendered by the shared `CardActionIcon.qml` component (`src/qml/components/`) as
-a monospace glyph with the project's hover/colour contract and emit
-`deleteRequested` / `regenerateRequested`, which the panel delegates forward to
-[`ChatController`](qt-chat-controller.md). The glyphs are Font Awesome
-codepoints supplied by the bundled **Sarasa Fixed TC Nerd Font** (registered by
-[`app._register_fonts`](app.md) and named by `Theme.fontMono`); the Nerd Font is a
-superset of the plain Sarasa Fixed TC, so ordinary text is unchanged. The
-header's collapse `MouseArea` is declared before the row so the icons sit on top
-and consume their clicks; `actionsEnabled` (bound to the panel's busy flag) makes
-them inert while a generation runs.
+index, `-1` for derived cards): a delete icon on every message card and a reload
+icon (`fa-refresh` `U+F021`) on user cards. The delete icon (`fa-trash` `U+F1F8`)
+on a user card removes that input and everything after it; on assistant/tool
+cards it removes only the local message group. The reload icon regenerates from
+that user message. Both are rendered by the shared `CardActionIcon.qml`
+component (`src/qml/components/`) as a monospace glyph with the project's
+hover/colour contract and emit `deleteRequested` / `regenerateRequested`, which
+the panel delegates forward to [`ChatController`](qt-chat-controller.md). The
+glyphs are Font Awesome codepoints supplied by the bundled **Sarasa Fixed TC Nerd
+Font** (registered by [`app._register_fonts`](app.md) and named by
+`Theme.fontMono`); the Nerd Font is a superset of the plain Sarasa Fixed TC, so
+ordinary text is unchanged. The header's collapse `MouseArea` is declared before
+the row so the icons sit on top and consume their clicks; `actionsEnabled` (bound
+to the panel's busy flag) makes them inert while a generation runs.
 
 The collapsible body height in `CardBase.qml` is only animated when the user
 clicks the header (`bodyHost.animateBody` gates the `Behavior`); creation and

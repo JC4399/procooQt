@@ -28,7 +28,8 @@ Related: [`chat_render`](chat-render.md), [`chat-agent`](chat-agent.md), [`qt-ch
   decisions, and full plan builds when `PROCOO_PERF_LOG=1`.
 - Skill-update banner lifecycle: `_sync_pending_banner` creates/removes the
   pending card from the exact pending system-message text; `_commit_pending_banners`
-  marks it committed at turn start; delete/regenerate prune or shift anchors.
+  marks it committed at turn start; delete/regenerate prune or shift anchors, and
+  user-card deletes drop anchors from the truncation point onward.
 
 ## Steps / Flow
 
@@ -114,7 +115,7 @@ response is guaranteed by finalization, not by the stream:
 | `def cancel_turn(self)` | — | `None` | post `_do_cancel` | cancels run task |
 | `def set_model(self, model)` | config | `None` | post `agent.set_model` | — |
 | `def update_config(self, activated, tools, tool_config)` | payloads | `None` | post `_do_update_config` | emits `config_updated`; syncs pending banner |
-| `def delete_turn(self, msg_index)` | index | `None` | post `_do_delete_turn` | mutates messages; prunes banner anchors; persists |
+| `def delete_turn(self, msg_index)` | index | `None` | post `_do_delete_turn` | user cards truncate messages to the tail; prunes banner anchors; persists |
 | `def regenerate(self, gen_id)` | generation | `None` | post `_do_regenerate` | trims + restarts |
 | `def regenerate_from(self, msg_index, gen_id)` | index, generation | `None` | post `_do_regenerate_from` | trims + restarts |
 | `def append_message(self, message)` | message | `None` | post append | — |

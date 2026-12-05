@@ -121,7 +121,8 @@ the variable unset, no timing calls or log records are produced.
   method that hydrates, attaches the worker, and calls `worker.regenerate(...)` /
   `regenerate_from(...)`.
 - `_handle_delete_turn_for` → `worker.delete_turn(msg_index)`, or a direct store
-  edit when the chat has no live worker.
+  edit when the chat has no live worker. A user-card delete truncates history
+  from that message onward in both paths; assistant/tool cards keep local bounds.
 - `rebuild_chat_display` → `prepare_rebuild` + `worker.request_rebuild()`.
 
 ### Transcript pre-warm
@@ -207,7 +208,7 @@ cold chats, which hydrates them and attaches their worker.
 | `async def _start_turn(self, chat_id, message, gen)` | chat, text, gen | `None` | hydrate + worker turn | — |
 | `async def _regenerate(self, chat_id)` | chat | `None` | worker regenerate | — |
 | `async def _regenerate_from(self, chat_id, msg_index)` | chat, index | `None` | worker regenerate_from | — |
-| `def _delete_stored_turn(self, chat_id, msg_index)` | chat, index | `None` | store edit for non-live chat | writes store |
+| `def _delete_stored_turn(self, chat_id, msg_index)` | chat, index | `None` | store edit for non-live chat | user cards truncate the stored tail; prunes stored banners; writes store |
 | `@Slot(str, object) def _on_plan_ready(self, chat_id, plan)` | chat, plan | `None` | no-op / staged / `merge_items` | mutates model; optional `[perf]` timing log |
 | `async def _apply_plan_staged(self, chat_id, model, items, keys, token)` | chat, model, rows | `None` | batched insert | clears loading |
 | `@Slot(str, object) def _on_stream_updated(self, chat_id, updates)` | chat, updates | `None` | skip while loading, else `update_item` per row | mutates model; optional `[perf]` timing log |
@@ -226,4 +227,5 @@ cold chats, which hydrates them and attaches their worker.
 | `@Slot("QList<QUrl>", result=str) def _format_file_drop(self, urls)` | QML `drop.urls` | `str` | local URLs → quoted absolute paths joined by spaces | Ignores non-local URLs; no chat state change |
 
 `_content_hash` builds the optimistic user-row key; `delete_bounds` (from
-`chat_render`) maps a card to its message range for non-live deletes.
+`chat_render`) maps a card to its message range for non-live deletes, including
+tail truncation and stored-banner pruning for user cards.

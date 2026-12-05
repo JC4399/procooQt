@@ -223,7 +223,7 @@ class ChatWorker(QThread):
         self._post(lambda: self._do_update_config(activated, tools, tool_config))
 
     def delete_turn(self, msg_index: int) -> None:
-        """Delete the message object behind a card."""
+        """Delete a card's message; a user card truncates the remaining history."""
         self._post(lambda: self._do_delete_turn(msg_index))
 
     def regenerate(self, gen_id: int) -> None:

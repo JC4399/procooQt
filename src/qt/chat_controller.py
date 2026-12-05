@@ -428,7 +428,7 @@ class ChatController(QObject):
 
     @Slot(str, int)
     def _handle_delete_turn_for(self, chat_id: str, msg_index: int) -> None:
-        """Delete the message object behind a chat card from history.
+        """Delete a card, truncating history when the card is a user message.
 
         Args:
             chat_id: The chat whose card was clicked.
@@ -926,6 +926,10 @@ class ChatController(QObject):
     def _delete_stored_turn(self, chat_id: str, msg_index: int) -> None:
         """Delete a turn for a chat that has no live worker.
 
+        A user-card delete truncates history from that message onward; other
+        cards use the local delete bounds. Stored banners anchored at or after
+        a truncation point are removed.
+
         Args:
             chat_id: The chat whose card was clicked.
             msg_index: Index of the source message.
@@ -934,11 +938,18 @@ class ChatController(QObject):
         messages = list((stored or {}).get("messages", []))
         if not 0 <= msg_index < len(messages):
             return
+        truncate_tail = messages[msg_index].get("role") == "user"
         start, end = delete_bounds(messages, msg_index)
         del messages[start:end]
         if stored:
             stored["messages"] = messages
             stored["message_count"] = len(messages)
+            if truncate_tail:
+                stored["context_banners"] = [
+                    banner
+                    for banner in stored.get("context_banners", [])
+                    if int(banner.get("anchor", 0) or 0) < start
+                ]
             self.app.chat_store.save_chat(chat_id, stored)
         state = self.session.state(chat_id)
         state.message_count = len(messages)
