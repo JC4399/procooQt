@@ -35,6 +35,11 @@ Edits an existing file by exact string matching. Rules:
 - Leave `new_string` empty to delete the matched text.
 - For edits in several locations, make a separate call per location.
 - Read the file first. You cannot edit a file you haven't read.
+- **Never batch parallel `edit_file` calls to the same file.** Concurrent edits
+  race on the atomic write — later calls silently overwrite earlier ones, or
+  fail with a `PermissionError`. Batch only across different files; same-file
+  edits go one call at a time, or rewrite the whole file with `mode=create`
+  when there are many changes.
 
 ```json
 {"mode": "edit", "file_path": "src/main.py", "old_string": "logger.info('starting')", "new_string": "logger.debug('starting')"}

@@ -26,6 +26,9 @@ dependencies = [
     "pygments>=2.18",
     # Used by skill tool scripts executed in this environment
     "aiohttp>=3.9.0",
+    "beautifulsoup4>=4.12",
+    "certifi>=2024.1.1",
+    "playwright>=1.40",
     "pillow>=10.0.0",
     "PyMuPDF>=1.24.0",
     "python-docx>=1.1.0",

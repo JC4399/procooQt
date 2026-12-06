@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 import traceback
 
 
@@ -61,7 +62,14 @@ def _atomic_write(target: Path, content: str) -> None:
             os.chmod(tmp_name, os.stat(target).st_mode)
         except OSError:
             pass
-        os.replace(tmp_name, target)
+        for delay in (0.05, 0.15, 0.4, 0.9):
+            try:
+                os.replace(tmp_name, target)
+                break
+            except PermissionError:
+                time.sleep(delay)
+        else:
+            os.replace(tmp_name, target)  # final attempt; let its error propagate
     except BaseException:
         try:
             os.unlink(tmp_name)
@@ -104,48 +112,58 @@ async def _edit(
     with open(target, encoding="utf-8", errors="replace") as f:
         original = f.read()
 
-    matches: list[tuple[int, int]] = []
-    start = 0
-    while True:
-        idx = original.find(old_string, start)
-        if idx == -1:
+    cur = original
+    pre = original
+    for attempt in range(4):
+        matches: list[tuple[int, int]] = []
+        start = 0
+        while True:
+            idx = cur.find(old_string, start)
+            if idx == -1:
+                break
+            matches.append((idx, idx + len(old_string)))
+            start = idx + max(1, len(old_string))
+
+        if not matches:
+            return f"old_string not found in file: {file_path}"
+        if len(matches) > 1:
+            return (
+                f"old_string matches {len(matches)} times in file. "
+                f"Provide more surrounding context in old_string to make it unique."
+            )
+
+        start, end = matches[0]
+
+        if (
+            new_string == ""
+            and not cur[start:end].endswith("\n")
+            and cur[end : end + 1] == "\n"
+        ):
+            end += 1
+
+        updated = cur[:start] + new_string + cur[end:]
+
+        # Compare-and-swap with bounded retries: re-read immediately before
+        # writing; if another writer landed a change, re-apply the replacement
+        # to the fresh content instead of clobbering or giving up outright.
+        with open(target, encoding="utf-8", errors="replace") as f:
+            current = f.read()
+        if current != cur:
+            cur = current
+            continue
+        pre = cur
+        try:
+            _atomic_write(target, updated)
             break
-        matches.append((idx, idx + len(old_string)))
-        start = idx + max(1, len(old_string))
-
-    if not matches:
-        return f"old_string not found in file: {file_path}"
-    if len(matches) > 1:
+        except PermissionError:
+            time.sleep(0.2 * (attempt + 1))
+    else:
         return (
-            f"old_string matches {len(matches)} times in file. "
-            f"Provide more surrounding context in old_string to make it unique."
+            f"Edit not applied after 4 attempts: the file kept changing on disk "
+            f"or stayed locked. Re-read and retry: {file_path}"
         )
 
-    start, end = matches[0]
-
-    if (
-        new_string == ""
-        and not original[start:end].endswith("\n")
-        and original[end : end + 1] == "\n"
-    ):
-        end += 1
-
-    updated = original[:start] + new_string + original[end:]
-
-    # Compare-and-swap: re-read immediately before writing. If the file has
-    # changed since we read it, another writer got there first — refuse to
-    # write rather than clobber their change from our now-stale snapshot.
-    with open(target, encoding="utf-8", errors="replace") as f:
-        current = f.read()
-    if current != original:
-        return (
-            "File changed on disk since it was read; edit not applied to avoid "
-            f"overwriting a concurrent change. Re-read the file and retry: {file_path}"
-        )
-
-    _atomic_write(target, updated)
-
-    diff = _compute_diff(target, original, updated)
+    diff = _compute_diff(target, pre, updated)
 
     verb = "Deleted" if new_string == "" else "Edited"
     return f"{verb}: {file_path}\n\n{diff.rstrip()}"
