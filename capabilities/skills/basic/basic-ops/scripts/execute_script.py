@@ -256,7 +256,7 @@ async def _skill(script: str, params: dict | None, timeout: int) -> str:
         if stderr_output:
             output += f"\n[stderr]\n{stderr_output}"
 
-        return output.strip() or "(no output)"
+        return _truncate_output(output.strip()) or "(no output)"
     except Exception as e:
         return f"Skill script execution error: {e}"
 
