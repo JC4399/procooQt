@@ -7,11 +7,9 @@ import QtQuick.Window
 // tabs to its right select/close/drag chats. Tab widths shrink as more tabs open,
 // like a web browser. Dragging is tracked manually (window coordinates) so the
 // owning workspace can render a ghost and decide split vs. move on release.
-Rectangle {
+FlatSurface {
     id: bar
 
-    // Panel index this tab bar belongs to.
-    property int panelIndex: 0
     // The ChatPanelModel's tab model.
     property var tabModel: null
 
@@ -29,10 +27,6 @@ Rectangle {
     signal dragCanceled()
 
     implicitHeight: 30
-    color: Theme.colors.surfaceBg
-    border.color: Theme.colors.borderDefault
-    border.width: 1
-    radius: 0
 
     component TabButton: Button {
         id: control
@@ -194,13 +188,11 @@ Rectangle {
                                 }
                             }
 
-                            Text {
+                            MonoText {
                                 Layout.fillWidth: true
                                 Layout.alignment: Qt.AlignVCenter
                                 text: model.title
                                 color: Theme.colors.textPrimary
-                                font.family: Theme.fontMono
-                                font.pointSize: Theme.metrics.fontSizeBase
                                 elide: Text.ElideRight
                                 maximumLineCount: 1
                             }
@@ -212,13 +204,11 @@ Rectangle {
                                 color: closeArea.containsMouse ? Theme.colors.hoverBg : "transparent"
                                 radius: 0
 
-                                Text {
+                                MonoText {
                                     anchors.centerIn: parent
                                     text: "\u00d7"
                                     color: closeArea.containsMouse ? Theme.colors.textPrimary
                                                                    : Theme.colors.textSecondary
-                                    font.family: Theme.fontMono
-                                    font.pointSize: Theme.metrics.fontSizeBase
                                 }
 
                                 MouseArea {
@@ -256,31 +246,26 @@ Rectangle {
         focus: true
         modal: false
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-        background: Rectangle {
-            color: Theme.colors.surfaceBg
-            border.color: Theme.colors.borderDefault
-            border.width: 1
-            radius: 0
-        }
+        background: FlatSurface {}
         contentItem: ColumnLayout {
             spacing: 10
-            Text {
+            MonoText {
                 Layout.fillWidth: true
                 text: qsTr("Delete this chat and its history?")
                 color: Theme.colors.textPrimary
-                font.family: Theme.fontMono
-                font.pointSize: Theme.metrics.fontSizeBase
                 wrapMode: Text.WordWrap
             }
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
                 Item { Layout.fillWidth: true }
-                FlatDialogButton {
+                FlatButton {
+                    implicitWidth: 72
                     text: qsTr("Cancel")
                     onClicked: deleteChatPopup.close()
                 }
-                FlatDialogButton {
+                FlatButton {
+                    implicitWidth: 72
                     text: qsTr("Delete")
                     baseColor: Theme.colors.buttonPrimaryBg
                     labelColor: Theme.colors.buttonPrimaryFg
@@ -290,33 +275,6 @@ Rectangle {
                     }
                 }
             }
-        }
-    }
-
-    component FlatDialogButton: Button {
-        id: control
-
-        property color baseColor: Theme.colors.surfaceBg
-        property color labelColor: Theme.colors.textPrimary
-
-        implicitHeight: 26
-        implicitWidth: 72
-        font.family: Theme.fontMono
-        font.pointSize: Theme.metrics.fontSizeBase
-
-        background: Rectangle {
-            color: control.down ? Theme.colors.hoverBg : control.baseColor
-            radius: 0
-            border.color: Theme.colors.borderDefault
-            border.width: 1
-        }
-
-        contentItem: Text {
-            text: control.text
-            color: control.labelColor
-            font: control.font
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
         }
     }
 }

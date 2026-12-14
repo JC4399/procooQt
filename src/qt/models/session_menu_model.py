@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from ..models.base import Item, ListModel
-from ..qt_roles import SessionMenuRole, role_names
+from ..qt_roles import SessionMenuRole
 
 
 class SessionMenuModel(ListModel):
@@ -18,13 +16,7 @@ class SessionMenuModel(ListModel):
         roles: Session menu role mapping (inherited).
     """
 
-    def __init__(self, parent: Any = None) -> None:
-        """Initialise the session menu model.
-
-        Args:
-            parent: Optional Qt parent object.
-        """
-        super().__init__(role_names(SessionMenuRole), parent)
+    ROLES = SessionMenuRole
 
     # ------------------------------------------------------------------
     #  Builder

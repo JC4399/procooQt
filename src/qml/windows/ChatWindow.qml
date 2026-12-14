@@ -3,7 +3,6 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
 
-import "../panels"
 import "../components"
 
 // Secondary per-session window. Instantiated by the Python `WindowManager` with
@@ -24,60 +23,8 @@ ApplicationWindow {
     color: Theme.colors.pageBg
     flags: Qt.Window | Qt.FramelessWindowHint
 
-    // Active central content view: "chat", "automation", or "notification".
-    property string activeContent: "chat"
-
-    TitleBar {
-        id: titleBar
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
+    AppShell {
+        anchors.fill: parent
         title: root.title
-        activeContent: root.activeContent
-        logCount: notification.logCount
-        infoCount: notification.infoCount
-        errorCount: notification.errorCount
-        onContentSelected: function (content) {
-            root.activeContent = content
-        }
-    }
-
-    SplitWorkspace {
-        id: workspace
-        anchors.top: titleBar.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        visible: root.activeContent === "chat"
-        onOpenEditorRequested: windows.show_editor()
-    }
-
-    AutomationPanel {
-        anchors.top: titleBar.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        visible: root.activeContent === "automation"
-    }
-
-    NotificationPanel {
-        anchors.top: titleBar.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        visible: root.activeContent === "notification"
-        onViewHistoryRequested: {
-            notification._handle_view_history()
-            windows.show_history()
-        }
-    }
-
-    ToastHost {
-        id: toastHost
-        anchors.top: titleBar.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        notifier: toasts
     }
 }

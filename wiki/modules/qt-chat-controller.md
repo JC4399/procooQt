@@ -48,18 +48,13 @@ Related: [`chat-worker`](chat-worker.md), [`chat-render`](chat-render.md), [`qt-
 - `shutdown_window()` — release every chat owned by a secondary window on close.
 - `shutdown()` — stop every worker.
 - Opt-in `[perf]` INFO timings for GUI render-plan and stream-row application
-  when `PROCOO_PERF_LOG=1`.
+  when `PROCOO_PERF_LOG=1` (see [`qt-perf`](qt-perf.md)).
 
 ## Signals
 
 | Signal | Payload | Meaning |
 |---|---|---|
-| `active_model_changed` | — | The focused `ChatListModel` changed |
-| `approval_visibility_changed` | `bool` | Focused approval bar show/hide |
-| `token_counts_changed` | `int, int` | Focused token counts (editor chat) |
 | `toast_requested` | `str, str` | Message + toast level |
-| `busy_changed` | `bool` | Focused generation running state |
-| `loading_changed` | `bool` | Focused switch rebuild in progress |
 | `chat_state_changed` | `str` | A chat's runtime state changed (per-panel refresh) |
 | `chat_tokens_changed` | `str` | A chat's true token counts changed |
 | `config_updated` | `str, object` | A worker live-config change (skill sync) |
@@ -129,7 +124,7 @@ the variable unset, no timing calls or log records are produced.
 
 `prewarm_chat(chat_id)` hydrates a non-visible, non-busy chat with `silent=True`,
 attaches its worker, registers it in `_prewarm_chats`, and calls
-`worker.request_prewarm_plan()`. That worker path builds the plan on the chat's
+`worker.request_rebuild()`. That worker path builds the plan on the chat's
 own worker thread, so the CPU-heavy Markdown/Pygments/LaTeX work never blocks the
 GUI loop. `_on_plan_ready` sees the pre-warm flag and applies the plan through
 `_apply_plan_prewarm`, which inserts rows in **small batches**
@@ -186,7 +181,6 @@ cold chats, which hydrates them and attaches their worker.
 
 | Signature | Inputs | Output | Flow | Side effects |
 |---|---|---|---|---|
-| `def build(self)` | — | `None` | reset caches | — |
 | `def shutdown(self)` | — | `None` | `stop_all_workers()` | joins threads |
 | `def set_visible_chats(self, chat_ids)` | ids | `None` | push visibility to workers | — |
 | `def _is_visible(self, chat_id)` | chat | bool | visible set check | — |
@@ -223,9 +217,9 @@ cold chats, which hydrates them and attaches their worker.
 | `@Slot(str, object) def _on_config_updated(self, chat_id, result)` | chat, result | `None` | forward `config_updated` | emits signal |
 | `def _append_user_message(self, chat_id, text)` / `_append_waiting_placeholder` | chat | `None` | optimistic `append_item` | inserts rows |
 | `def _refresh_sidebar(self)` | — | `None` | debounced off-thread refresh | — |
-| `def _spawn(self, coro)` | coro | `None` | `ensure_future` + track | — |
+| `def _spawn(self, coro)` | coro | `None` | delegates to [`qt-tasks`](qt-tasks.md) `spawn` | logs a failed task |
 | `@Slot("QList<QUrl>", result=str) def _format_file_drop(self, urls)` | QML `drop.urls` | `str` | local URLs → quoted absolute paths joined by spaces | Ignores non-local URLs; no chat state change |
 
-`_content_hash` builds the optimistic user-row key; `delete_bounds` (from
+`content_hash` (from `chat_render`) builds the optimistic user-row key; `delete_bounds` (from
 `chat_render`) maps a card to its message range for non-live deletes, including
 tail truncation and stored-banner pruning for user cards.

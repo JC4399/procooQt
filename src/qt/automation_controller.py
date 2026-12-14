@@ -25,6 +25,7 @@ from ..automation.scheduler import AutomationScheduler
 from ..automation.server import AutomationEventServer
 from .error_handler import TOAST_ERROR
 from .models.automation_list_model import AutomationListModel
+from .tasks import spawn
 
 if TYPE_CHECKING:
     from ..app import ProcooApp
@@ -126,6 +127,12 @@ class AutomationController(QObject):
         self._scheduler.start()
         self._server.start()
 
+    async def stop(self) -> None:
+        """Stop the scheduler, the event server, and the directory watcher."""
+        self.app.automation_manager.stop_watching()
+        await self._scheduler.stop()
+        await self._server.stop()
+
     # ------------------------------------------------------------------
     #  Slot: Search
     # ------------------------------------------------------------------
@@ -194,12 +201,10 @@ class AutomationController(QObject):
         self._running.add(path)
         self._model.set_running(path, True)
         try:
-            result = await self._runner.run(info)
-            self.app.automation_manager.record_run(path, result.timestamp)
+            await self._scheduler.run_now(info)
         finally:
             self._running.discard(path)
             self._model.set_running(path, False)
-        self._on_result(result)
 
     # ------------------------------------------------------------------
     #  Result callback
@@ -259,20 +264,4 @@ class AutomationController(QObject):
         Args:
             coro: The coroutine to schedule on the running event loop.
         """
-        task = asyncio.ensure_future(coro)
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
-        task.add_done_callback(self._log_task_failure)
-
-    @staticmethod
-    def _log_task_failure(task: asyncio.Task[Any]) -> None:
-        """Log an unexpected background task failure.
-
-        Args:
-            task: The completed task.
-        """
-        if task.cancelled():
-            return
-        error = task.exception()
-        if error is not None:
-            logger.error("Automation background task failed: %s", error)
+        spawn(self._tasks, coro, label="Automation")

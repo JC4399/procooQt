@@ -104,12 +104,10 @@ Item {
                 accent: Theme.colors.accentCyan
             }
 
-            Text {
+            MonoText {
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Auto-scroll")
                 color: control.checked ? Theme.colors.textPrimary : Theme.colors.textSecondary
-                font.family: Theme.fontMono
-                font.pointSize: Theme.metrics.fontSizeBase
             }
         }
 

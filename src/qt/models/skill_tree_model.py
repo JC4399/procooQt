@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from ..models.base import Item, ListModel
-from ..qt_roles import SkillRole, role_names
+from ..qt_roles import SkillRole
 
 if TYPE_CHECKING:
     from ...skill.models import SkillInfo
@@ -27,13 +27,15 @@ class SkillTreeModel(ListModel):
         roles: Skill role mapping (inherited).
     """
 
+    ROLES = SkillRole
+
     def __init__(self, parent: Any = None) -> None:
         """Initialise the skill tree model.
 
         Args:
             parent: Optional Qt parent object.
         """
-        super().__init__(role_names(SkillRole), parent)
+        super().__init__(parent)
         self._tree: dict = dict(EMPTY_TREE)
         self._search = ""
         self._collapsed: set[str] = set()
@@ -193,7 +195,6 @@ class SkillTreeModel(ListModel):
         return {
             int(SkillRole.PATH): path,
             int(SkillRole.NAME): name,
-            int(SkillRole.DESCRIPTION): "",
             int(SkillRole.DEPTH): depth,
             int(SkillRole.IS_FOLDER): True,
             int(SkillRole.ACTIVATED): False,
@@ -216,7 +217,6 @@ class SkillTreeModel(ListModel):
         return {
             int(SkillRole.PATH): skill.path,
             int(SkillRole.NAME): skill.name,
-            int(SkillRole.DESCRIPTION): skill.description,
             int(SkillRole.DEPTH): depth,
             int(SkillRole.IS_FOLDER): False,
             int(SkillRole.ACTIVATED): skill.path in self._activated,

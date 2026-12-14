@@ -28,7 +28,6 @@ class ChatManager:
         tool_config: dict[str, str] | None = None,
         skills_dir: str = "",
         system_message: str = "You are a helpful assistant.",
-        sampling_config: dict | None = None,
         initial_messages: list[dict] | None = None,
         summary_prompt: str = "",
         chat_limits: dict | None = None,
@@ -45,7 +44,6 @@ class ChatManager:
             tool_config: Per-tool mode mapping (``"allow"``, ``"ask"``, ``"block"``).
             skills_dir: Path to the skills directory.
             system_message: Base system prompt for the agent.
-            sampling_config: Optional LLM sampling parameters.
             initial_messages: Optional list of role/content dicts to seed
                 the conversation history and agent memory with.
             summary_prompt: Instruction used when summarizing an over-limit chat.
@@ -68,7 +66,6 @@ class ChatManager:
             tool_config=tool_config or {},
             skills_dir=skills_dir,
             system_message=system_message,
-            sampling_config=sampling_config,
             initial_messages=initial_messages,
             summary_prompt=summary_prompt,
             chat_limits=chat_limits,
@@ -86,28 +83,6 @@ class ChatManager:
         """Retrieve a live chat by ID, or ``None`` if not found."""
         return self.chats.get(chat_id)
 
-    def update_chat_config(
-        self,
-        chat_id: str,
-        activated_skill_contents: list[dict],
-        tool_functions: list[dict],
-        tool_config: dict[str, str],
-    ) -> dict:
-        """Push new skill/tool config to a live chat.
-
-        Returns the result dict from ``Agent.update_skill_config`` (with
-        ``warnings``, ``added_activated``, etc.), or an empty result if no
-        live chat exists for *chat_id*.
-        """
-        chat = self.get_chat(chat_id)
-        if chat is None:
-            return {"warnings": []}
-        return chat.update_skill_config(
-            activated_skill_contents,
-            tool_functions,
-            tool_config,
-        )
-
     # ------------------------------------------------------------------
     #  Public: Lifecycle
     # ------------------------------------------------------------------
@@ -115,14 +90,6 @@ class ChatManager:
     def remove_chat(self, chat_id: str) -> None:
         """Remove and discard a chat without error if missing."""
         self.chats.pop(chat_id, None)
-
-    async def cleanup_idle_chats(self, max_idle_minutes: int = 30) -> None:
-        """Placeholder for future idle-chat cleanup logic.
-
-        Args:
-            max_idle_minutes: Maximum idle time before a chat is eligible for cleanup.
-        """
-        pass
 
 
 chat_manager = ChatManager()

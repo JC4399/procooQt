@@ -39,9 +39,6 @@ from .qt_roles import ChatRole
 #: ``:c`` suffix so ageing a message out rebuilds it once.
 _COLLAPSE_OLDER_THAN = 12
 
-#: Minimum seconds between in-place streaming body updates for one chat.
-_STREAM_UPDATE_INTERVAL = 0.08
-
 
 # ------------------------------------------------------------------
 #  Module-level content helpers
@@ -257,7 +254,6 @@ class RenderState:
         last_tok_counted_thinking: Thinking prefix already counted for tokens.
         last_tok_counted_response: Response prefix already counted for tokens.
         last_content_update_time: Monotonic time of the last content-only update.
-        last_rebuild_time: Monotonic time of the last structural rebuild.
     """
 
     item_cache: dict[str, dict[int, object]] = field(default_factory=dict)
@@ -272,7 +268,6 @@ class RenderState:
     last_tok_counted_thinking: str = ""
     last_tok_counted_response: str = ""
     last_content_update_time: float = 0.0
-    last_rebuild_time: float = 0.0
 
     def reset_turn(self) -> None:
         """Reset per-turn streaming and render-tracking state."""
@@ -287,7 +282,6 @@ class RenderState:
         self.last_tok_counted_thinking = ""
         self.last_tok_counted_response = ""
         self.last_content_update_time = 0.0
-        self.last_rebuild_time = 0.0
 
 
 @dataclass
@@ -311,15 +305,11 @@ class RenderPlan:
 
     Attributes:
         keys: Per-row identity keys, parallel to ``items``.
-        items: Role-keyed chat rows consumed by ``ChatListModel.diff_update``.
-        snapshot: The context snapshot used, if any.
-        indices: Streaming-card row indices extracted while building.
+        items: Role-keyed chat rows consumed by ``ChatListModel.merge_items``.
     """
 
     keys: list[str]
     items: list[dict[int, object]]
-    snapshot: dict[str, Any] | None
-    indices: RenderIndices
 
 
 # ------------------------------------------------------------------
@@ -387,13 +377,9 @@ class ChatRenderer:
         state: The chat's render state.
     """
 
-    def __init__(self, state: RenderState | None = None) -> None:
-        """Initialise the renderer.
-
-        Args:
-            state: Optional pre-built render state.
-        """
-        self.state = state or RenderState()
+    def __init__(self) -> None:
+        """Initialise the renderer with a fresh render state."""
+        self.state = RenderState()
 
     # ------------------------------------------------------------------
     #  Public: cache / indices
@@ -506,7 +492,7 @@ class ChatRenderer:
         emit_banners(message_count)
         if is_waiting_for_assistant(messages, is_busy):
             builder.emit("w:pending", build_waiting_item, cacheable=False)
-        return RenderPlan(builder.keys, builder.items, snapshot, builder.indices)
+        return RenderPlan(builder.keys, builder.items)
 
     def _build_assistant_plan(
         self,
@@ -654,15 +640,6 @@ class ChatRenderer:
         self.state.tool_call_indices = list(indices.tool_call_indices)
         self.state.thinking.last_prefix_html = ""
         self.state.response.last_prefix_html = ""
-
-    # ------------------------------------------------------------------
-    #  Public: stream detection helpers
-    # ------------------------------------------------------------------
-
-    @staticmethod
-    def stream_decision(msg: dict) -> dict[str, Any]:
-        """Return the diff-relevant fields of an assistant message."""
-        return assistant_decision(msg)
 
     # ------------------------------------------------------------------
     #  Public: streaming body updates

@@ -29,54 +29,23 @@ Window {
         // --------------------------------------------------------------
         //  Search bar
         // --------------------------------------------------------------
-        Rectangle {
+        SearchBar {
             Layout.fillWidth: true
-            implicitHeight: 44
-            color: Theme.colors.surfaceBg
-            border.color: Theme.colors.borderDefault
-            border.width: 1
-            radius: 0
-
-            TextField {
-                id: searchField
-
-                anchors.fill: parent
-                anchors.margins: 6
-                placeholderText: qsTr("Search history...")
-                placeholderTextColor: Theme.colors.textDisabled
-                text: notification.historySearch
-                color: Theme.colors.inputText
-                font.family: Theme.fontMono
-                font.pointSize: Theme.metrics.fontSizeBase
-                selectByMouse: true
-
-                background: Rectangle {
-                    color: Theme.colors.inputFill
-                    border.color: searchField.activeFocus
-                                  ? Theme.colors.inputFocusedBorder
-                                  : Theme.colors.inputBorder
-                    border.width: 1
-                    radius: 0
-                }
-
-                onTextChanged: notification._handle_history_search(text)
+            placeholderText: qsTr("Search history...")
+            text: notification.historySearch
+            onSearchChanged: function (text) {
+                notification._handle_history_search(text)
             }
         }
 
         // --------------------------------------------------------------
         //  Paged notification cards
         // --------------------------------------------------------------
-        ListView {
+        NotificationList {
             id: list
 
             Layout.fillWidth: true
             Layout.fillHeight: true
-            clip: true
-            spacing: 8
-            topMargin: 10
-            bottomMargin: 10
-            leftMargin: 10
-            rightMargin: 10
             model: notification.history_model
 
             onAtYEndChanged: {
@@ -84,45 +53,24 @@ Window {
                     notification._handle_load_more()
             }
 
-            delegate: NotificationCard {
-                width: list.width - 20
-                itemId: model.id
-                kind: model.kind
-                task: model.task
-                message: model.message
-                timestamp: model.timestamp
-                read: model.read
-
-                onConfirmRequested: function (id) {
-                    notification._handle_confirm(id)
-                }
-                onDebugRequested: function (id) {
-                    notification._handle_debug(id)
-                }
-            }
-
             footer: Item {
-                width: list.width
+                width: ListView.view.width
                 implicitHeight: 32
                 visible: !notification.historyExhausted
 
-                Text {
+                MonoText {
                     anchors.centerIn: parent
                     text: qsTr("Loading...")
                     color: Theme.colors.textDisabled
-                    font.family: Theme.fontMono
-                    font.pointSize: Theme.metrics.fontSizeBase
                 }
             }
         }
     }
 
-    Text {
+    MonoText {
         anchors.centerIn: parent
         visible: notification.history_model.count === 0
         text: qsTr("No notifications.")
         color: Theme.colors.textDisabled
-        font.family: Theme.fontMono
-        font.pointSize: Theme.metrics.fontSizeBase
     }
 }

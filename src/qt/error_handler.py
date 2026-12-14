@@ -1,22 +1,13 @@
-"""Error routing and toast notifications for the Qt UI.
+"""Toast notification hub for the Qt UI.
 
-The controller emits a ``toast_requested`` signal and a QML ``Toast`` component renders
-it. Errors carry a short ``brief`` (shown in the toast) and a ``detail`` (logged).
+A controller emits its own ``toast_requested`` signal; :class:`ErrorNotifier` is the
+single hub :class:`~src.qt.ui.ProcooQtUI` exposes to QML as ``toasts`` and connects
+every controller's signal to. The QML ``ToastHost`` component renders the result.
 """
 
 from __future__ import annotations
 
-import logging
-from typing import TYPE_CHECKING
-
 from PySide6.QtCore import QObject, Signal
-
-from ..util.error.types import ProcooError
-
-if TYPE_CHECKING:
-    from ..chat.agent import Agent
-
-logger = logging.getLogger("procoo_qt")
 
 TOAST_ERROR = "error"
 TOAST_WARNING = "warning"
@@ -24,45 +15,7 @@ TOAST_INFO = "info"
 
 
 class ErrorNotifier(QObject):
-    """Emits toast requests and logs errors for the QML layer."""
+    """Relays ``(message, level)`` toast requests to the QML toast host."""
 
-    #: ``(message, level)`` where level is ``"error"`` or ``"warning"``.
+    #: ``(message, level)`` where level is one of the ``TOAST_*`` constants.
     toast_requested = Signal(str, str)
-
-    # ------------------------------------------------------------------
-    #  Public
-    # ------------------------------------------------------------------
-
-    def show_error(self, message: str) -> None:
-        """Request an error toast.
-
-        Args:
-            message: The message to display.
-        """
-        self.toast_requested.emit(message, TOAST_ERROR)
-
-    def show_warning(self, message: str) -> None:
-        """Request a warning toast.
-
-        Args:
-            message: The message to display.
-        """
-        self.toast_requested.emit(message, TOAST_WARNING)
-
-    def handle_error(self, error: BaseException, chat: Agent | None = None) -> None:
-        """Log an error and surface a toast.
-
-        Args:
-            error: The exception to handle.
-            chat: Optional chat to push the error onto its event queue.
-        """
-        if isinstance(error, ProcooError):
-            logger.error("%s", error.detail)
-            self.show_error(error.brief)
-        else:
-            logger.exception("Unhandled UI error")
-            self.show_error(str(error))
-        if chat is not None:
-            chat.event_queue.put_nowait(
-                {"type": "error", "brief": str(error), "detail": "", "category": "general"},
-            )

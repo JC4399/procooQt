@@ -76,6 +76,7 @@
 │  src/config/    ConfigManager (YAML, LLM validation)                         │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │  src/util/      error/types · log/formatter · tokens/counter+tracker         │
+│                 http/server · watch · json_store                            │
 │                 venv (tool subprocess interpreter resolution)                │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -93,7 +94,7 @@
 | Notifications | Run-result storage, unread counts, history | `src/notification/` |
 | UI controllers | Composition orchestrator + controllers + models | `src/qt/` |
 | QML view | View-only panels, components, cards | `src/qml/` |
-| Utilities | Errors, logging, token counting, venv | `src/util/` |
+| Utilities | Errors, logging, token counting, venv, HTTP base, watcher, JSON store | `src/util/` |
 
 ## Key concepts
 

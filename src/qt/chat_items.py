@@ -257,7 +257,7 @@ def build_waiting_item() -> dict[int, object]:
     current assistant turn has produced no thinking, response, or tool-call
     content yet (model prefill, a stalled network, or a pending failure). The
     body is empty, so QML renders the headerless scanner; the first real card
-    replaces this row through ``diff_update``.
+    replaces this row through ``merge_items``.
 
     Returns:
         A role-keyed chat item dictionary.

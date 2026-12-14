@@ -8,10 +8,10 @@ event, and schedule, then flattens each into a role-keyed row.
 from __future__ import annotations
 
 from datetime import date
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from ..models.base import Item, ListModel
-from ..qt_roles import AutomationRole, role_names
+from ..qt_roles import AutomationRole
 
 if TYPE_CHECKING:
     from ...automation.models import AutomationInfo
@@ -47,13 +47,7 @@ class AutomationListModel(ListModel):
         roles: Automation role mapping (inherited).
     """
 
-    def __init__(self, parent: Any = None) -> None:
-        """Initialise the automation model.
-
-        Args:
-            parent: Optional Qt parent object.
-        """
-        super().__init__(role_names(AutomationRole), parent)
+    ROLES = AutomationRole
 
     # ------------------------------------------------------------------
     #  Builder
@@ -132,11 +126,9 @@ class AutomationListModel(ListModel):
             int(AutomationRole.PATH): info.path,
             int(AutomationRole.NAME): info.name,
             int(AutomationRole.DESCRIPTION): info.description,
-            int(AutomationRole.ACTIVATION): info.activation.value,
             int(AutomationRole.SCHEDULE_TEXT): schedule_text,
             int(AutomationRole.ENABLED): info.enabled,
             int(AutomationRole.LAST_RUN): info.last_run,
-            int(AutomationRole.EVENT): info.event,
             int(AutomationRole.RUNNING): info.path in running,
             int(AutomationRole.WINDOW_TEXT): AutomationListModel._window_text(info),
         }

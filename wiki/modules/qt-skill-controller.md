@@ -25,17 +25,15 @@ stays view-only and calls these slots.
 - `_load_config_into_sidebar`, `_rebuild_skill_sidebar`, `_refresh_skills`.
 - Per-chat summary publisher `_publish_config_summary` (activated/allow/ask/block
   counts on the chat's `ChatState`).
-- Config-chip builders `_update_config_chips`, `_summary_chip`, `_chip` (legacy;
   no longer consumed by QML).
 
 ## Signals & properties
 
 | Signal | Payload | Emitted when |
 |---|---|---|
-| `skills_changed` | — | Skill tree / search / selection changes; also notifies `skill_model` + `searchText`. |
+| `skills_changed` | — | Skill tree / search / selection changes; notifies `skill_model`. |
 | `tool_modes_changed` | — | Tool model rebuilt; notifies `tool_model`. |
 | `presets_changed` | — | Preset list reloaded; notifies `presetNames`. |
-| `config_changed` | — | Active-config chip list rebuilt (legacy) — notifies `configChips`. |
 | `preset_name_changed` | — | `presetName` set; notifies that property. |
 | `toast_requested` | `str, str` | A user-visible message + toast level (`TOAST_ERROR` / `TOAST_WARNING` / `TOAST_INFO`). Preset save/load/delete emit `TOAST_INFO`; missing presets emit `TOAST_WARNING`. |
 | `skill_files_changed` | — | Watchdog callback (background thread) → queued to the GUI slot. Also wired to `editor._handle_skill_files_changed` by `qt-ui`. |
@@ -45,8 +43,6 @@ stays view-only and calls these slots.
 | `skill_model` | `QObject` | `skills_changed` | Flattened skill tree for `SkillDock.qml`. |
 | `tool_model` | `QObject` | `tool_modes_changed` | Tool rows grouped by skill. |
 | `presetNames` | `list` | `presets_changed` | Sorted saved preset names. |
-| `configChips` | `list` | `config_changed` | Legacy `{"label","bg","fg"}` chips; no longer consumed by QML (the split bar shows per-chat counts). |
-| `searchText` | `str` | `skills_changed` | Current skill search term. |
 | `presetName` | `str` | `preset_name_changed` | Typed save-preset name (writable). |
 
 ## Steps / Flow
@@ -56,7 +52,7 @@ stays view-only and calls these slots.
 1. Create `SkillTreeModel` and `ToolModeModel`; initialise `_tool_modes` from
    `skill_manager.default_tool_modes()`.
 2. Connect `skill_files_changed` → `_handle_skill_files_changed`.
-3. `_refresh_presets(emit=False)`, `_rebuild_skill_sidebar`, `_update_config_chips`.
+3. `_refresh_presets(emit=False)` and `_rebuild_skill_sidebar`.
 
 ### Start (`start`)
 
@@ -78,7 +74,7 @@ stays view-only and calls these slots.
 
 1. `_collect_sidebar_config` → `{activated, tools}` (DRY collectors).
 2. `_persist_config` loads the stored chat and saves the new `skills_config`.
-3. `_update_config_chips` (legacy chips) and `_publish_config_summary(chat_id,
+3. `_publish_config_summary(chat_id,
    config)` — the latter writes activated/allow/ask/block counts to the chat's
    `ChatState` and refreshes its panel.
 4. `_apply_live_config`:
@@ -117,6 +113,7 @@ expanding leftward over the panel body.
 | `__init__(app: ProcooApp, parent: QObject \| None = None) -> None` | `app` — backend owner; `parent` | `None` | `super().__init__(parent)`; stores `app`; `_tasks = set()` | None |
 | `build(self) -> None` | — | `None` | Create both models, init state, connect watcher, refresh presets/sidebar/chips | Emits `skills_changed`, `config_changed` |
 | `start(self) -> None` | — | `None` | Start skill watcher; load the active chat's config | Starts a watchdog observer thread |
+| `stop(self) -> None` | — | `None` | `skill_manager.stop_watching()` | Called by `ProcooQtUI.shutdown_async` |
 
 ### Slots: chat, search, toggles
 
@@ -151,7 +148,7 @@ expanding leftward over the panel body.
 | Signature | Inputs | Output | Flow | Raises / Side effects |
 |---|---|---|---|---|
 | `_schedule_sync() -> None` | — | `None` | Increment `_sync_generation`; `_spawn(self._sync_config_to_chat(gen))` | Schedules a task |
-| `_spawn(coro) -> None` | `coro` | `None` | `asyncio.ensure_future`; tracked in `_tasks`; done callbacks discard + log | Schedules on the running loop |
+| `_spawn(coro) -> None` | `coro` | `None` | delegates to [`qt-tasks`](qt-tasks.md) `spawn` | Schedules on the running loop |
 | `_log_task_failure(task) static -> None` | `task` | `None` | Ignore cancelled; log non-`None` exception | Logs error |
 | `_sync_config_to_chat(generation) async -> None` | sync generation | `None` | Bails while loading or when `_sidebar_chat_id` is empty; collect → persist → chips + summary → live apply | Persists, emits `config_changed`, updates the panel |
 | `_persist_config(chat_id, config) -> None` | `chat_id`; `config` | `None` | Load stored chat, replace `skills_config`, save | Writes chat file; no-op if missing |
@@ -174,7 +171,6 @@ expanding leftward over the panel body.
 | Signature | Inputs | Output | Flow | Raises / Side effects |
 |---|---|---|---|---|
 | `_publish_config_summary(chat_id, config) -> None` | chat id, `{activated, tools}` | `None` | Set activated/allow/ask/block counts on `ChatState` → `session.refresh_chat_panels(chat_id)` | Updates the chat's panel |
-| `_update_config_chips() -> None` | — | `None` | Legacy: build "Activated/Allow/Ask/Block" summary chips | Emits `config_changed` |
 | `_summary_chip(label, count, bg, fg) static -> dict[str, str]` | label/count/colors | `{label, bg, fg}` | `_chip(f"{label}: {count}", bg, fg)` | None |
 | `_chip(label, bg, fg) static -> dict[str, str]` | label/colors | `{label, bg, fg}` | Builds a chip dict | None |
 | `_on_skill_files_changed() -> None` | — | `None` | Background-thread callback: **emit only** | Emits `skill_files_changed` |

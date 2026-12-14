@@ -26,7 +26,7 @@ and last-run live in `storage/automations.json`, not in the file.
 |---|---|
 | Schedule | `AutomationScheduler._loop` → `_run_due` |
 | External event | `AutomationEventServer._handle_event` |
-| Manual (Run now) | `AutomationPanel.qml` card "Run now" button → `AutomationController._handle_run_now` |
+| Manual (Run now) | `AutomationPanel.qml` card "Run now" button → `AutomationController._handle_run_now` → `AutomationScheduler.run_now` |
 
 All three call `AutomationRunner.run(automation, payload)`. Only the schedule
 path honours the optional `start_date` / `end_date` frontmatter window:

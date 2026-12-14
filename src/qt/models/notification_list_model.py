@@ -1,16 +1,15 @@
 """``NotificationListModel`` — notification cards for the bell page and history.
 
 Rows are role-keyed dictionaries exposing the notification id (for Confirm),
-kind (for card colouring), task, message, log, timestamp, read flag, and the
-source automation path (for the Debug action).
+kind (for card colouring), task, message, timestamp, and read flag.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from ..models.base import Item, ListModel
-from ..qt_roles import NotificationRole, role_names
+from ..qt_roles import NotificationRole
 
 if TYPE_CHECKING:
     from ...notification.models import NotificationItem
@@ -23,13 +22,7 @@ class NotificationListModel(ListModel):
         roles: Notification role mapping (inherited).
     """
 
-    def __init__(self, parent: Any = None) -> None:
-        """Initialise the notification model.
-
-        Args:
-            parent: Optional Qt parent object.
-        """
-        super().__init__(role_names(NotificationRole), parent)
+    ROLES = NotificationRole
 
     # ------------------------------------------------------------------
     #  Builders
@@ -70,8 +63,6 @@ class NotificationListModel(ListModel):
             int(NotificationRole.KIND): item.kind.value,
             int(NotificationRole.TASK): item.task,
             int(NotificationRole.MESSAGE): item.message,
-            int(NotificationRole.LOG): item.log,
             int(NotificationRole.TIMESTAMP): item.timestamp,
             int(NotificationRole.READ): item.read,
-            int(NotificationRole.PATH): item.path,
         }

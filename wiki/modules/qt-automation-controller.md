@@ -59,7 +59,7 @@ Create the model; construct the runner, scheduler (manager + runner +
 
 ### Run and refresh
 
-- `_handle_run_now(path)` → `_run_now(path)`: adds the path to `_running`, calls
+- `_handle_run_now(path)` → `_run_now(path)`: adds the path to `_running`, calls `scheduler.run_now(info)` which runs, records, and
   `model.set_running(path, True)` (spinner + disabled button), runs
   `runner.run(info)`, records the run, then clears `_running` in a `finally` via
   `model.set_running(path, False)`, and calls `_on_result`.
@@ -76,12 +76,13 @@ Create the model; construct the runner, scheduler (manager + runner +
 |---|---|---|---|---|
 | `def __init__(self, app: ProcooApp, parent: QObject \| None = None) -> None` | app; parent | `None` | store app; init task set | — |
 | `def build(self) -> None` | — | `None` | model + runner + scheduler + server; connect; rebuild | — |
+| `async def stop(self) -> None` | — | `None` | stop watcher, scheduler, and event server | Called by `ProcooQtUI.shutdown_async` |
 | `@Slot() def start(self) -> None` | — | `None` | watch + scheduler.start + server.start | Starts watcher/HTTP bind |
 | `@Slot(str) def _handle_search_changed(self, text: str) -> None` | text | `None` | store filter; rebuild | Emits `automations_changed` |
 | `@Slot(str, bool) def _handle_toggle(self, path: str, enabled: bool) -> None` | path; enabled | `None` | persist; `notify_changed`; rebuild | Writes `automations.json` |
 | `@Slot(str) def _handle_edit(self, path: str) -> None` | path | `None` | emit `edit_automation_requested` | — |
 | `@Slot(str) def _handle_run_now(self, path: str) -> None` | path | `None` | spawn `_run_now` | Schedules a run |
-| `async def _run_now(self, path: str) -> None` | path | `None` | mark running → `runner.run` → `record_run` → clear running → `_on_result` | Updates model `RUNNING`; emits `result_ready`; toasts on unknown path |
+| `async def _run_now(self, path: str) -> None` | path | `None` | mark running → `scheduler.run_now(info)` (run + record + `_on_result`) → clear running | Updates model `RUNNING`; emits `result_ready`; toasts on unknown path |
 | `def _on_result(self, result: AutomationResult) -> None` | result | `None` | emit `result_ready` unless silent; rebuild | — |
 | `def _on_files_changed(self) -> None` | — | `None` | emit `files_changed` (watchdog thread) | — |
 | `@Slot() def _handle_files_changed(self) -> None` | — | `None` | spawn `_refresh` | — |

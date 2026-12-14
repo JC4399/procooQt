@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-import json
 import logging
 from pathlib import Path
+
+from ..util.json_store import read_json, write_json
 
 logger = logging.getLogger("procoo_qt")
 
@@ -37,8 +38,7 @@ class NotificationStore:
         if not self.path.is_file():
             return []
         try:
-            with open(self.path, encoding="utf-8") as f:
-                data = json.load(f)
+            data = read_json(self.path)
         except Exception as error:
             logger.error("Failed to read notifications: %s", error)
             return []
@@ -51,11 +51,7 @@ class NotificationStore:
         Args:
             notifications: Notification dicts, newest first.
         """
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.parent / (self.path.name + ".tmp")
         try:
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump({"notifications": notifications}, f, indent=2, default=str)
-            tmp.replace(self.path)
+            write_json(self.path, {"notifications": notifications})
         except OSError as error:
             logger.error("Failed to write notifications: %s", error)

@@ -56,8 +56,8 @@ Python controllers and list models on a single `qasync` event loop.
 | Skill discovery + AST schema inference | [`skill-manager`](modules/skill-manager.md) |
 | Automation discovery + scheduling + event server | [`automation-manager`](modules/automation-manager.md) · [`automation-scheduler`](modules/automation-scheduler.md) · [`automation-server`](modules/automation-server.md) |
 | Automation execution + headless agent bridge | [`automation-runner`](modules/automation-runner.md) |
-| Optional sub-agents (headless agents, tool whitelist, chat-style logs) | [`subagent`](modules/subagent.md) · [`subagent-flow`](flows/subagent-flow.md) |
-| External session/window control server (Obsidian integration) | [`control-server`](modules/control-server.md) · [`control-controller`](modules/control-controller.md) |
+| Optional sub-agents (headless agents, tool whitelist, chat-style logs) | [`subagent`](modules/subagent.md) · [`chat-headless`](modules/chat-headless.md) · [`subagent-flow`](flows/subagent-flow.md) |
+| External session/window control server (Obsidian integration) | [`control-server`](modules/control-server.md) · [`qt-server-controller`](modules/qt-server-controller.md) |
 | Notifications + unread badges + history | [`notification`](modules/notification.md) · [`qt-notification-controller`](modules/qt-notification-controller.md) |
 | Preset store | [`skill-preset`](modules/skill-preset.md) |
 | Code editor + `QSyntaxHighlighter` | [`qt-editor-controller`](modules/qt-editor-controller.md) |
@@ -134,14 +134,15 @@ module). `capabilities_dir` points at `./capabilities`;
 |---|---|
 | `src/` | [app](modules/app.md) |
 | `src/config/` | [manager](modules/config-manager.md) |
-| `src/chat/` | [agent](modules/chat-agent.md) · [llm](modules/chat-llm.md) · [manager](modules/chat-manager.md) · [store](modules/chat-store.md) · [media](modules/chat-media.md) |
+| `src/chat/` | [agent](modules/chat-agent.md) · [llm](modules/chat-llm.md) · [headless](modules/chat-headless.md) · [manager](modules/chat-manager.md) · [store](modules/chat-store.md) · [media](modules/chat-media.md) |
 | `src/skill/` | [manager](modules/skill-manager.md) · [models](modules/skill-models.md) · [preset](modules/skill-preset.md) |
 | `src/automation/` | [manager](modules/automation-manager.md) · [runner](modules/automation-runner.md) · [scheduler](modules/automation-scheduler.md) · [server](modules/automation-server.md) |
 | `src/subagent/` | [models/manager/server](modules/subagent.md) |
 | `src/control/` | [server](modules/control-server.md) |
+| `src/qml/` | [components](modules/qml-components.md) — `AppShell`, `MonoText`, `FlatSurface`, `FlatTextField`, `FlatComboBox`, `FlatButton`, `SearchBar`, `NotificationList` |
 | `src/notification/` | [models/store/manager](modules/notification.md) |
-| `src/util/` | [error](modules/util-error.md) · [log](modules/util-log.md) · [tokens](modules/util-tokens.md) · [venv](modules/util-venv.md) |
-| `src/qt/` | [ui](modules/qt-ui.md) · [window-manager](modules/qt-window-manager.md) · [control-controller](modules/control-controller.md) · [subagent-controller](modules/qt-subagent-controller.md) · [native-frame](modules/qt-native-frame.md) · [qasync-timer-fix](modules/qt-qasync-timer-fix.md) · [theme](modules/qt-theme.md) · [chat-panel-model](modules/qt-chat-panel-model.md) · [chat-state](modules/qt-chat-state.md) · [chat-worker](modules/chat-worker.md) · [chat-render](modules/chat-render.md) · [session-bus](modules/qt-session-bus.md) · [session-controller](modules/qt-session-controller.md) ·  [chat-controller](modules/qt-chat-controller.md) · [chat-items](modules/qt-chat-items.md) · [context-banner](modules/qt-context-banner.md) · [skill-controller](modules/qt-skill-controller.md) · [editor-controller](modules/qt-editor-controller.md) · [automation-controller](modules/qt-automation-controller.md) · [notification-controller](modules/qt-notification-controller.md) · [markdown](modules/qt-markdown.md) · [latex](modules/qt-latex.md) · [yaml-highlight](modules/qt-yaml-highlight.md) · [highlighter](modules/qt-highlighter.md) · [error-handler](modules/qt-error-handler.md) · [models](modules/qt-models.md) · [qt-roles](modules/qt-qt-roles.md) |
+| `src/util/` | [error](modules/util-error.md) · [log](modules/util-log.md) · [tokens](modules/util-tokens.md) · [venv](modules/util-venv.md) · [http-server](modules/util-http-server.md) · [watch](modules/util-watch.md) · [json-store](modules/util-json-store.md) |
+| `src/qt/` | [ui](modules/qt-ui.md) · [window-manager](modules/qt-window-manager.md) · [server-controller](modules/qt-server-controller.md) · [tasks](modules/qt-tasks.md) · [perf](modules/qt-perf.md) · [file-types](modules/qt-file-types.md) · [native-frame](modules/qt-native-frame.md) · [qasync-timer-fix](modules/qt-qasync-timer-fix.md) · [theme](modules/qt-theme.md) · [chat-panel-model](modules/qt-chat-panel-model.md) · [chat-state](modules/qt-chat-state.md) · [chat-worker](modules/chat-worker.md) · [chat-render](modules/chat-render.md) · [session-bus](modules/qt-session-bus.md) · [session-controller](modules/qt-session-controller.md) ·  [chat-controller](modules/qt-chat-controller.md) · [chat-items](modules/qt-chat-items.md) · [context-banner](modules/qt-context-banner.md) · [skill-controller](modules/qt-skill-controller.md) · [editor-controller](modules/qt-editor-controller.md) · [automation-controller](modules/qt-automation-controller.md) · [notification-controller](modules/qt-notification-controller.md) · [markdown](modules/qt-markdown.md) · [latex](modules/qt-latex.md) · [yaml-highlight](modules/qt-yaml-highlight.md) · [highlighter](modules/qt-highlighter.md) · [error-handler](modules/qt-error-handler.md) · [models](modules/qt-models.md) · [qt-roles](modules/qt-qt-roles.md) |
 
 ## Conventions used in this wiki
 

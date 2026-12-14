@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Window
 
+import "../components"
+
 // VS Code-like split workspace: one to four equal-width chat panels side by side.
 // Panels occupy a fixed set of slots (SessionController.MAX_PANELS), so adding,
 // removing, or moving a panel only changes each delegate's x and visibility —
@@ -15,7 +17,6 @@ Item {
     // Number of fixed panel slots; mirrors SessionController.MAX_PANELS.
     readonly property int slotCount: session.maxPanels
 
-    property string dragChatId: ""
     property string dragTitle: ""
     property bool dragging: false
     property real dragX: -1000
@@ -26,34 +27,29 @@ Item {
     // so hit-testing avoids a per-move mapFromItem over every panel.
     property var panelRects: []
 
-    Item {
-        id: panelsLayer
-        anchors.fill: parent
+    Repeater {
+        model: workspace.slotCount
 
-        Repeater {
-            model: workspace.slotCount
+        delegate: ChatPanel {
+            // Visual position of this fixed slot (-1 when the slot is unused).
+            readonly property int visualIndex: session.panelOrder.indexOf(index)
+            readonly property real panelWidth:
+                session.panelCount > 0 ? workspace.width / session.panelCount : 0
 
-            delegate: ChatPanel {
-                // Visual position of this fixed slot (-1 when the slot is unused).
-                readonly property int visualIndex: session.panelOrder.indexOf(index)
-                readonly property real panelWidth:
-                    session.panelCount > 0 ? panelsLayer.width / session.panelCount : 0
-
-                visible: visualIndex >= 0
-                x: visualIndex * panelWidth
-                width: panelWidth
-                height: panelsLayer.height
-                slot: index
-                panelModel: session.panelAt(index)
-                dropHint: workspace.hoverSlot === index ? workspace.hoverSide : ""
-                onOpenEditorRequested: workspace.openEditorRequested()
-                onDragStarted: function (chatId, title, sx, sy) {
-                    workspace.beginDrag(chatId, title, sx, sy)
-                }
-                onDragMoved: function (sx, sy) { workspace.updateDrag(sx, sy) }
-                onDragEnded: function (chatId, sx, sy) { workspace.finishDrag(chatId, sx, sy) }
-                onDragCanceled: workspace.cancelDrag()
+            visible: visualIndex >= 0
+            x: visualIndex * panelWidth
+            width: panelWidth
+            height: workspace.height
+            slot: index
+            panelModel: session.panelAt(index)
+            dropHint: workspace.hoverSlot === index ? workspace.hoverSide : ""
+            onOpenEditorRequested: workspace.openEditorRequested()
+            onDragStarted: function (chatId, title, sx, sy) {
+                workspace.beginDrag(title, sx, sy)
             }
+            onDragMoved: function (sx, sy) { workspace.updateDrag(sx, sy) }
+            onDragEnded: function (chatId, sx, sy) { workspace.finishDrag(chatId, sx, sy) }
+            onDragCanceled: workspace.cancelDrag()
         }
     }
 
@@ -76,13 +72,11 @@ Item {
         layer.enabled: true
         layer.smooth: false
 
-        Text {
+        MonoText {
             anchors.centerIn: parent
             width: Math.max(0, parent.width - 12)
             text: workspace.dragTitle
             color: Theme.colors.textPrimary
-            font.family: Theme.fontMono
-            font.pointSize: Theme.metrics.fontSizeBase
             elide: Text.ElideRight
             horizontalAlignment: Text.AlignHCenter
         }
@@ -92,8 +86,7 @@ Item {
     //  Drag handling (window/scene coords in, workspace-local stored)
     // ------------------------------------------------------------------
 
-    function beginDrag(chatId, title, sx, sy) {
-        workspace.dragChatId = chatId
+    function beginDrag(title, sx, sy) {
         workspace.dragTitle = title
         workspace.dragging = true
         workspace.panelRects = workspace.capturePanelRects()
@@ -103,7 +96,7 @@ Item {
     // Snapshot each visible panel's rect (workspace coords) for fast hit-testing.
     function capturePanelRects() {
         var rects = []
-        var kids = panelsLayer.children
+        var kids = workspace.children
         for (var i = 0; i < kids.length; i++) {
             var child = kids[i]
             if (child.slot === undefined || !child.visible)

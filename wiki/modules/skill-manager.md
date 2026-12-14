@@ -21,11 +21,12 @@ live changes.
 - `load_tool_functions_by_name(names)` — defs for explicit tool names across all
   skills (used by sub-agents).
 - `get_skill_tree` (nested UI tree), `build_tool_config`,
-  `build_tool_config_by_name`, `default_tool_modes`.
+  `default_tool_modes`.
 - `normalize_skill_path` — canonical forward-slash form applied at every
   path-accepting boundary (`load_skill_contents`, `load_tool_functions`,
   `build_tool_config`, lookups) so stored Windows-separator paths still match.
-- `refresh`, `start_watching`, `stop_watching` (watchdog-based live reload).
+- `refresh`, `start_watching`, `stop_watching` — thin wrappers over
+  [`util-watch`](util-watch.md) `DebouncedDirWatcher` (watchdog-based live reload).
   Events under `_presets` and under any `references/logs` directory are ignored,
   so writing sub-agent transcripts does not trigger a rescan.
 - `get_validation_issues` (errors/warnings).
@@ -81,7 +82,6 @@ A directory with no `SKILL.md` is treated as a grouping folder.
 | `load_tool_functions` | `(selected_skills: list[str]) -> list[dict]` | tool defs with inferred schema |
 | `load_tool_functions_by_name` | `(names: list[str]) -> list[dict]` | tool defs for explicit names across all skills; first duplicate wins with a warning |
 | `build_tool_config` | `(tool_modes: dict, selected_skills: list[str]) -> dict[str, str]` | per-tool mode map |
-| `build_tool_config_by_name` | `(tool_modes: dict, names: list[str]) -> dict[str, str]` | per-tool mode map for explicit names; defaults to `"allow"` |
 | `default_tool_modes` | `() -> dict[str, str]` | `"ask"` for every tool |
 | `get_skill_tree` | `() -> dict` | nested `{folders, skills}` tree |
 | `get_skill_by_path` | `(path: str) -> SkillInfo \| None` | lookup by path (normalized) |
@@ -105,7 +105,7 @@ A directory with no `SKILL.md` is treated as a grouping folder.
 | `_arg_has_default` | `(arg, func) -> bool` | default-value check |
 | `_resolve_skill_path` | `(skill_path) -> Path \| None` | resolve to dir |
 | `_validate_cross_checks` | `() -> None` | duplicate-name check |
-| `_print_validation` | `() -> None` | log report |
+| `_print_validation` | `() -> None` | log via `log_validation_report` ([`util-log`](util-log.md)) |
 
 ### `SkillManager.__init__`
 

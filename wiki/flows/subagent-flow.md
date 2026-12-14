@@ -3,7 +3,7 @@
 How the optional `subagent` skill runs one headless agent, logs its full history,
 and returns only the answer plus the transcript path.
 
-Related: [subagent](../modules/subagent.md), [qt-subagent-controller](../modules/qt-subagent-controller.md), [chat-agent](../modules/chat-agent.md), [skill-manager](../modules/skill-manager.md).
+Related: [subagent](../modules/subagent.md), [qt-server-controller](../modules/qt-server-controller.md), [chat-agent](../modules/chat-agent.md), [skill-manager](../modules/skill-manager.md).
 
 ## Library layout
 

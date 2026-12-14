@@ -26,7 +26,6 @@ from .theme import (
 
 _YAML_LIST_KEY_VALUE = re.compile(r"^(\s*)(-\s)?([\w.-]+)(\s*:\s*)(.*)$")
 _YAML_LIST_VALUE = re.compile(r"^(\s*)(-\s)(.*)$")
-_YAML_KEY_VALUE = re.compile(r"^(\s*)([\w.-]+)(\s*:\s*)(.*)$")
 
 _STRING_DQ = re.compile(r'"([^"\\]*(?:\\.[^"\\]*)*)"')
 _STRING_SQ = re.compile(r"'([^'\\]*(?:\\.[^'\\]*)*)'")
@@ -101,11 +100,6 @@ def _tokenize_line(line: str) -> str:
         indent, dash, value = match.groups()
         return _build_simple_html(indent or "", dash, value)
 
-    match = _YAML_KEY_VALUE.match(line)
-    if match:
-        indent, key, colon, value = match.groups()
-        return _build_line_html(indent or "", "", key, colon, value)
-
     return _plain(line)
 
 
@@ -175,10 +169,8 @@ def _highlight_value(value: str) -> str:
             parts.append(_styled(match.group(), COLOR_ACCENT_GREEN))
         elif match.re is _BOOLEAN:
             parts.append(_styled(match.group(), COLOR_ACCENT_CYAN, bold=True))
-        elif match.re is _NUMBER:
-            parts.append(_styled(match.group(), COLOR_ACCENT_CYAN))
         else:
-            parts.append(_plain(match.group()))
+            parts.append(_styled(match.group(), COLOR_ACCENT_CYAN))
         pos = end
 
     if pos < len(value):

@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from ..models.base import Item, ListModel
-from ..qt_roles import ChatRole, role_names
+from ..qt_roles import ChatRole
 
 
 class ChatListModel(ListModel):
@@ -15,13 +13,7 @@ class ChatListModel(ListModel):
         roles: Chat role mapping (inherited).
     """
 
-    def __init__(self, parent: Any = None) -> None:
-        """Initialise the chat list model.
-
-        Args:
-            parent: Optional Qt parent object.
-        """
-        super().__init__(role_names(ChatRole), parent)
+    ROLES = ChatRole
 
     # ------------------------------------------------------------------
     #  Public: row lookup and replacement
@@ -49,7 +41,7 @@ class ChatListModel(ListModel):
         Args:
             row: The row index to replace.
             item: The new role-keyed row.
-            key: The new identity key used by :meth:`diff_update`.
+            key: The new identity key used by :meth:`~src.qt.models.base.ListModel.merge_items`.
         """
         if not 0 <= row < len(self._items):
             return

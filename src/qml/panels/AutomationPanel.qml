@@ -19,37 +19,12 @@ Rectangle {
         // --------------------------------------------------------------
         //  Search bar
         // --------------------------------------------------------------
-        Rectangle {
+        SearchBar {
             Layout.fillWidth: true
-            implicitHeight: 44
-            color: Theme.colors.surfaceBg
-            border.color: Theme.colors.borderDefault
-            border.width: 1
-            radius: 0
-
-            TextField {
-                id: searchField
-
-                anchors.fill: parent
-                anchors.margins: 6
-                placeholderText: qsTr("Search automations...")
-                placeholderTextColor: Theme.colors.textDisabled
-                text: automation.searchText
-                color: Theme.colors.inputText
-                font.family: Theme.fontMono
-                font.pointSize: Theme.metrics.fontSizeBase
-                selectByMouse: true
-
-                background: Rectangle {
-                    color: Theme.colors.inputFill
-                    border.color: searchField.activeFocus
-                                  ? Theme.colors.inputFocusedBorder
-                                  : Theme.colors.inputBorder
-                    border.width: 1
-                    radius: 0
-                }
-
-                onTextChanged: automation._handle_search_changed(text)
+            placeholderText: qsTr("Search automations...")
+            text: automation.searchText
+            onSearchChanged: function (text) {
+                automation._handle_search_changed(text)
             }
         }
 
@@ -93,12 +68,10 @@ Rectangle {
         }
     }
 
-    Text {
+    MonoText {
         anchors.centerIn: parent
         visible: automation.automation_model.count === 0
         text: qsTr("No automations found.")
         color: Theme.colors.textDisabled
-        font.family: Theme.fontMono
-        font.pointSize: Theme.metrics.fontSizeBase
     }
 }

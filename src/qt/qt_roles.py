@@ -17,7 +17,6 @@ class ChatTabRole(IntEnum):
     STATUS = 3
     IS_ACTIVE = 4
     IS_BLINKING = 5
-    MESSAGE_COUNT = 6
 
 
 class SessionMenuRole(IntEnum):
@@ -57,7 +56,6 @@ class SkillRole(IntEnum):
 
     PATH = 1
     NAME = 2
-    DESCRIPTION = 3
     DEPTH = 4
     IS_FOLDER = 5
     ACTIVATED = 6
@@ -71,12 +69,9 @@ class ToolRole(IntEnum):
     """Roles for :class:`~src.qt.models.tool_mode_model.ToolModeModel`."""
 
     TOOL_NAME = 1
-    SKILL_PATH = 2
-    DESCRIPTION = 3
     MODE = 4
     SKILL_DISPLAY_NAME = 5
     IS_GROUP_START = 6
-    SKILL_SELECTED = 7
 
 
 class FileRole(IntEnum):
@@ -95,11 +90,9 @@ class AutomationRole(IntEnum):
     PATH = 1
     NAME = 2
     DESCRIPTION = 3
-    ACTIVATION = 4
     SCHEDULE_TEXT = 5
     ENABLED = 6
     LAST_RUN = 7
-    EVENT = 8
     RUNNING = 9
     WINDOW_TEXT = 10
 
@@ -111,10 +104,8 @@ class NotificationRole(IntEnum):
     KIND = 2
     TASK = 3
     MESSAGE = 4
-    LOG = 5
     TIMESTAMP = 6
     READ = 7
-    PATH = 8
 
 
 def role_names(enum_cls: type[IntEnum]) -> dict[int, bytes]:

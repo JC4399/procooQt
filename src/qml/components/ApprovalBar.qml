@@ -24,33 +24,6 @@ Rectangle {
             bar.resolving = false
     }
 
-    component FlatButton: Button {
-        id: control
-
-        property color baseColor: Theme.colors.surfaceBg
-        property color labelColor: Theme.colors.textPrimary
-
-        implicitHeight: 28
-        implicitWidth: Theme.metrics.buttonWidthMedium
-        font.family: Theme.fontMono
-        font.pointSize: Theme.metrics.fontSizeBase
-
-        background: Rectangle {
-            color: control.down ? Theme.colors.hoverBg : control.baseColor
-            radius: Theme.metrics.buttonRadius
-            border.color: Theme.colors.borderDefault
-            border.width: 1
-        }
-
-        contentItem: Text {
-            text: control.text
-            color: control.enabled ? control.labelColor : Theme.colors.textDisabled
-            font: control.font
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-        }
-    }
-
     ColumnLayout {
         id: content
         anchors.left: parent.left
@@ -59,12 +32,10 @@ Rectangle {
         anchors.margins: 8
         spacing: 6
 
-        Text {
+        MonoText {
             Layout.fillWidth: true
             text: bar.approvalText
             color: Theme.colors.textPrimary
-            font.family: Theme.fontMono
-            font.pointSize: Theme.metrics.fontSizeBase
             wrapMode: Text.WordWrap
         }
 
@@ -73,6 +44,7 @@ Rectangle {
             spacing: 6
 
             FlatButton {
+                implicitHeight: 28
                 text: qsTr("Approve")
                 baseColor: Theme.colors.buttonApproveBg
                 labelColor: Theme.colors.buttonApproveFg
@@ -84,6 +56,7 @@ Rectangle {
             }
 
             FlatButton {
+                implicitHeight: 28
                 text: qsTr("Deny")
                 enabled: !bar.resolving
                 onClicked: {
@@ -92,22 +65,10 @@ Rectangle {
                 }
             }
 
-            TextField {
+            FlatTextField {
                 id: reasonField
                 Layout.fillWidth: true
                 placeholderText: qsTr("Deny reason (Optional)")
-                color: Theme.colors.inputText
-                placeholderTextColor: Theme.colors.textDisabled
-                font.family: Theme.fontMono
-                font.pointSize: Theme.metrics.fontSizeBase
-                background: Rectangle {
-                    color: Theme.colors.inputFill
-                    border.color: reasonField.activeFocus
-                                  ? Theme.colors.inputFocusedBorder
-                                  : Theme.colors.inputBorder
-                    border.width: 1
-                    radius: 0
-                }
             }
         }
     }

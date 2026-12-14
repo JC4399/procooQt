@@ -47,8 +47,9 @@ approval, cannot open a chat window, and cannot spawn further sub-agents.
 
 1. Acquire the semaphore.
 2. Build the temporary `Agent`.
-3. Set `running` and call `asyncio.wait_for(_consume(...), timeout)`.
-4. `_consume` runs `agent.run(prompt)` and drains `agent.event_queue`, keeping
+3. Set `running` and call `asyncio.wait_for(_consume(...), timeout)`; `_consume`
+   delegates to [`chat-headless`](chat-headless.md).
+4. `run_headless_agent` runs `agent.run(prompt, images)` and drains `agent.event_queue`, keeping
    the latest `error` brief.
 5. Store the last assistant text, token counters, and terminal status.
 6. Write the transcript from the live `agent.messages`.
@@ -117,8 +118,7 @@ list disables it. The server binds `127.0.0.1` by default.
 | `_resolve_tools` / `_resolve_timeout` | request | tool defs/config; timeout | resolution | `SubAgentError` |
 | `async def _execute(...)` | record + resolved config | `None` | acquire semaphore → build → run → log → cleanup | Mutates record |
 | `async def _run_record(...)` | record + agent | `None` | timeout → consume → finish | Mutates record |
-| `async def _consume(...)` | agent + record | error brief | run agent; drain events | — |
-| `_last_assistant_text` | agent | `str` | last assistant text | — |
+| `async def _consume(agent, record)` | agent + record | error brief | delegates to [`chat-headless`](chat-headless.md) `run_headless_agent` | — |
 | `_read_tokens` | agent | `dict` | input/output token counters | — |
 | `async def _write_log(...)` | record + agent | `None` | off-thread atomic write | Sets `log_path` |
 | `_log_writer` | — | `SubAgentLogWriter` | locate skill `references/logs` | — |
@@ -136,15 +136,14 @@ list disables it. The server binds `127.0.0.1` by default.
 | Signature | Inputs | Output | Flow | Raises / Side effects |
 |---|---|---|---|---|
 | `def __init__(self, host, port, api_keys, manager) -> None` | bind + manager | `None` | store refs | — |
-| `def start(self) -> None` | — | `None` | schedule `_start` | Starts server task |
-| `async def stop(self) -> None` | — | `None` | cleanup runner; cancel task | Releases socket |
+| `def add_routes(self, app) -> None` | aiohttp app | `None` | `POST /subagents/run` | — |
 | `async def _handle_run(request)` | request | `{text, error, log_path}` / 4xx | parse → `manager.run` | Blocks |
 | `_authorized` / `_extract_key` | request | `bool` / `str` | key check | — |
 
 ## See also
 
 - [subagent-flow](../flows/subagent-flow.md) — end-to-end sequence.
-- [qt-subagent-controller](qt-subagent-controller.md) — server lifecycle.
+- [qt-server-controller](qt-server-controller.md) — server lifecycle.
 - [skill-manager](skill-manager.md) — explicit tool-name loading.
 - [chat-agent](chat-agent.md) — the ReAct loop reused here.
 - `capabilities/skills/basic/subagent/` — optional skill, tool script, and logs.

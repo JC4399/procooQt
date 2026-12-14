@@ -7,7 +7,7 @@ Related: [automation-server](../modules/automation-server.md), [automation-manag
 ## Lifecycle
 
 `ProcooQtUI.start()` → [AutomationController](../modules/qt-automation-controller.md)`start()`
-→ `AutomationEventServer.start()` → `_start()` builds the aiohttp app and binds
+→ `AutomationEventServer.start()` → `LocalApiServer._start()` builds the aiohttp app and binds
 `server.host`:`server.port` (default `127.0.0.1:12840`). `stop()` cleans up the
 `AppRunner`.
 
@@ -23,7 +23,8 @@ Content-Type: application/json
 
 1. `_handle_event` checks auth (skipped when `auth.api_keys` is empty). Failure →
    `401`.
-2. `_read_payload` parses an optional JSON object body. Invalid JSON → `400`.
+2. `_authorize_and_read` authenticates and parses an optional JSON object body.
+   Unauthorized → `401`; invalid JSON → `400`.
 3. `manager.get_event_automations(name)` returns matches; disabled ones are
    filtered out. No enabled match → `404`.
 4. For each match: `runner.run(info, payload)` → `manager.record_run(...)` →

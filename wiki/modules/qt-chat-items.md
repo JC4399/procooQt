@@ -53,7 +53,7 @@ faded. `CardBase` also exposes `headerVisible` (default `true`); the
 headerless `WaitingCard.qml` sets it `false` so the pre-response placeholder is
 just a grey scanner. The waiting item is emitted (keyed `w:pending`) at the end
 of the render plan while a generation is busy but the current assistant turn has
-no content yet, and the first real card replaces it through `diff_update`.
+no content yet, and the first real card replaces it through `merge_items`.
 `KnightRiderSpinner` is a view-only bidirectional "Knight Rider"
 scanner: a row of block cells whose brightest cell sweeps right, holds, sweeps
 left, then holds, leaving a fading alpha trail. It advances a precomputed frame

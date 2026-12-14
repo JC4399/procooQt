@@ -20,11 +20,3 @@ class SessionBus(QObject):
     """
 
     sessions_changed = Signal()
-
-    # ------------------------------------------------------------------
-    #  Slot: Notify
-    # ------------------------------------------------------------------
-
-    def notify_changed(self) -> None:
-        """Broadcast that the session list changed to every subscriber."""
-        self.sessions_changed.emit()

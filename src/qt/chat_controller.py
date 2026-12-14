@@ -11,18 +11,16 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Coroutine
-import hashlib
 import logging
-import os
 from pathlib import Path
 import time
 from typing import TYPE_CHECKING, Any, cast
 
-from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
+from PySide6.QtCore import QObject, QUrl, Signal, Slot
 
 from ..chat.manager import chat_manager
 from .chat_items import build_user_item, build_waiting_item
-from .chat_render import delete_bounds
+from .chat_render import content_hash, delete_bounds
 from .chat_worker import (
     ChatWorker,
     ensure_worker,
@@ -32,38 +30,15 @@ from .chat_worker import (
 )
 from .error_handler import TOAST_ERROR
 from .models.chat_list_model import ChatListModel
+from .perf import PERF_LOG, perf_elapsed_ms, perf_start
+from .tasks import spawn
 
 if TYPE_CHECKING:
     from ..app import ProcooApp
     from ..chat.agent import Agent
-    from .chat_state import ChatState
     from .session_controller import SessionController
 
 logger = logging.getLogger("procoo_qt")
-
-_PERF_LOG = os.environ.get("PROCOO_PERF_LOG", "").strip().lower() in {"1", "true", "yes"}
-
-
-def _perf_start() -> float | None:
-    """Return a monotonic timestamp for performance logging.
-
-    Returns:
-        ``time.perf_counter()`` when performance logging is enabled, otherwise
-        ``None``.
-    """
-    return time.perf_counter() if _PERF_LOG else None
-
-
-def _perf_elapsed_ms(started: float | None) -> float:
-    """Return elapsed milliseconds from a performance timestamp.
-
-    Args:
-        started: Timestamp from :func:`_perf_start`, or ``None`` when disabled.
-
-    Returns:
-        Elapsed milliseconds, or ``0.0`` when performance logging is disabled.
-    """
-    return 0.0 if started is None else (time.perf_counter() - started) * 1000.0
 
 
 #: Delay (seconds) after a chat switch before the transcript rebuild starts.
@@ -84,31 +59,10 @@ _PREWARM_INSERT_BATCH = 4
 _PREWARM_TICK = 0.05
 
 
-def _content_hash(data: str | list) -> str:
-    """Return a short stable content hash for optimistic row keys.
-
-    Args:
-        data: A string or a JSON-serializable list.
-
-    Returns:
-        A 16-character blake2b hex digest.
-    """
-    if isinstance(data, list):
-        import json
-
-        data = json.dumps(data, sort_keys=True)
-    return hashlib.blake2b(data.encode()).hexdigest()[:16]
-
-
 class ChatController(QObject):
     """Per-chat model cache, worker lifecycle, and streaming apply."""
 
-    active_model_changed = Signal()
-    approval_visibility_changed = Signal(bool)
-    token_counts_changed = Signal(int, int)
     toast_requested = Signal(str, str)
-    busy_changed = Signal(bool)
-    loading_changed = Signal(bool)
     chat_state_changed = Signal(str)
     chat_tokens_changed = Signal(str)
     config_updated = Signal(str, object)
@@ -124,13 +78,6 @@ class ChatController(QObject):
         _prewarm_tokens: dict[str, int]
         _prewarm_futures: dict[str, asyncio.Future[None]]
         _rendered_chats: set[str]
-        active_chat_id: str | None
-        _approval_visible: bool
-        _approval_text: str
-        _busy: bool
-        _loading: bool
-        _input_tokens: int
-        _output_tokens: int
 
         def _refresh_sidebar(self) -> None: ...
         def set_visible_chats(self, chat_ids: set[str]) -> None: ...
@@ -158,27 +105,8 @@ class ChatController(QObject):
         self._prewarm_tokens: dict[str, int] = {}
         self._prewarm_futures: dict[str, asyncio.Future[None]] = {}
         self._rendered_chats: set[str] = set()
-        self.active_chat_id = None
-        self._approval_visible = False
-        self._approval_text = ""
-        self._busy = False
-        self._loading = False
-        self._input_tokens = 0
-        self._output_tokens = 0
         self._sidebar_dirty = False
         self._sidebar_task: asyncio.Task[Any] | None = None
-
-    def build(self) -> None:
-        """Reset the per-chat model cache."""
-        self._models = {}
-        self._visible_chat_ids = set()
-        self._connected_workers = {}
-        self._switch_generations = {}
-        self._prewarm_chats = set()
-        self._prewarm_tokens = {}
-        self._prewarm_futures = {}
-        self._rendered_chats = set()
-        self.active_chat_id = None
 
     def shutdown(self) -> None:
         """Stop every chat worker (application shutdown)."""
@@ -209,47 +137,6 @@ class ChatController(QObject):
             ``True`` if the chat is in a visible panel.
         """
         return chat_id in self._visible_chat_ids
-
-    # ------------------------------------------------------------------
-    #  Properties
-    # ------------------------------------------------------------------
-
-    @Property(QObject, notify=active_model_changed)
-    def activeModel(self) -> ChatListModel | None:  # noqa: N802
-        """Return the chat model for the active chat."""
-        if self.active_chat_id is None:
-            return None
-        return self._models.get(self.active_chat_id)
-
-    @Property(bool, notify=approval_visibility_changed)
-    def approvalVisible(self) -> bool:  # noqa: N802
-        """Return whether the approval bar is shown."""
-        return self._approval_visible
-
-    @Property(str, notify=approval_visibility_changed)
-    def approvalText(self) -> str:  # noqa: N802
-        """Return the approval prompt text."""
-        return self._approval_text
-
-    @Property(bool, notify=busy_changed)
-    def busy(self) -> bool:
-        """Return whether the active chat is generating."""
-        return self._busy
-
-    @Property(bool, notify=loading_changed)
-    def loading(self) -> bool:
-        """Return whether a chat switch rebuild is in progress."""
-        return self._loading
-
-    @Property(int, notify=token_counts_changed)
-    def inputTokens(self) -> int:  # noqa: N802
-        """Return the active chat's input token count."""
-        return self._input_tokens
-
-    @Property(int, notify=token_counts_changed)
-    def outputTokens(self) -> int:  # noqa: N802
-        """Return the active chat's cumulative output token count."""
-        return self._output_tokens
 
     # ------------------------------------------------------------------
     #  State
@@ -319,22 +206,11 @@ class ChatController(QObject):
         Args:
             coro: The coroutine to schedule on the running event loop.
         """
-        task = asyncio.ensure_future(coro)
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
+        spawn(self._tasks, coro, label="Chat")
 
     # ------------------------------------------------------------------
     #  Slot: Send
     # ------------------------------------------------------------------
-
-    @Slot(str)
-    def _handle_send(self, text: str) -> None:
-        """Validate a message and send it to the focused chat.
-
-        Args:
-            text: The user message text typed into the input.
-        """
-        self._handle_send_for(self.active_chat_id or "", text)
 
     @Slot(str, str)
     def _handle_send_for(self, chat_id: str, text: str) -> None:
@@ -386,11 +262,6 @@ class ChatController(QObject):
     #  Slot: Stop / Regenerate / Approve / Deny / Delete
     # ------------------------------------------------------------------
 
-    @Slot()
-    def _handle_stop(self) -> None:
-        """Stop the focused chat's generation."""
-        self._handle_stop_for(self.active_chat_id or "")
-
     @Slot(str)
     def _handle_stop_for(self, chat_id: str) -> None:
         """Stop a specific chat's generation.
@@ -408,11 +279,6 @@ class ChatController(QObject):
             worker.cancel_turn()
         self._on_approval_cleared(chat_id)
         logger.info("Generation stopped by user in chat '%s'", chat_id)
-
-    @Slot()
-    def _handle_regenerate(self) -> None:
-        """Regenerate the last user message in the focused chat."""
-        self._handle_regenerate_for(self.active_chat_id or "")
 
     @Slot(str)
     def _handle_regenerate_for(self, chat_id: str) -> None:
@@ -459,11 +325,6 @@ class ChatController(QObject):
             return
         self._spawn(self._regenerate_from(chat_id, msg_index))
 
-    @Slot()
-    def _handle_approve(self) -> None:
-        """Approve the focused chat's pending tool call."""
-        self._handle_approve_for(self.active_chat_id or "")
-
     @Slot(str)
     def _handle_approve_for(self, chat_id: str) -> None:
         """Approve a specific chat's pending tool call.
@@ -481,11 +342,6 @@ class ChatController(QObject):
         if worker is not None:
             worker.confirm_approval(info.get("id", ""))
         self._on_approval_cleared(chat_id)
-
-    @Slot(str)
-    def _handle_deny(self, reason: str) -> None:
-        """Deny the focused chat's pending tool call."""
-        self._handle_deny_for(self.active_chat_id or "", reason)
 
     @Slot(str, str)
     def _handle_deny_for(self, chat_id: str, reason: str) -> None:
@@ -592,7 +448,7 @@ class ChatController(QObject):
         self._prewarm_chats.add(chat_id)
         self._prewarm_tokens[chat_id] = self._prewarm_tokens.get(chat_id, 0) + 1
         self._prewarm_futures[chat_id] = future
-        worker.request_prewarm_plan()
+        worker.request_rebuild()
         try:
             await asyncio.wait_for(future, timeout=timeout)
         except TimeoutError:
@@ -691,14 +547,6 @@ class ChatController(QObject):
         for chat_id in list(self._prewarm_chats):
             self._cancel_prewarm(chat_id)
 
-    def cancel_prewarm(self, chat_id: str) -> None:
-        """Abort one chat's in-flight transcript pre-warm.
-
-        Args:
-            chat_id: The chat whose pre-warm should stop.
-        """
-        self._cancel_prewarm(chat_id)
-
     def _cancel_prewarm(self, chat_id: str, *, clear_model: bool = True) -> None:
         """Abort an in-flight pre-warm and optionally clear its partial model.
 
@@ -780,14 +628,10 @@ class ChatController(QObject):
         Args:
             chat_id: The newly activated chat id (empty when none).
         """
-        self.active_chat_id = chat_id or None
         if not chat_id:
-            self._set_approval_visible(False)
-            self.active_model_changed.emit()
             return
         self._cancel_prewarm(chat_id)
         self.model_for(chat_id)
-        self.active_model_changed.emit()
         if self._model_needs_build(chat_id):
             self._set_loading(chat_id, True)
         generation = self._switch_generations.get(chat_id, 0) + 1
@@ -808,8 +652,7 @@ class ChatController(QObject):
             return
         if self._switch_generations.get(chat_id, 0) != generation:
             return
-        worker = self.attach_worker(chat_id, agent)
-        worker.set_visible(True)
+        self.attach_worker(chat_id, agent)
         if self._is_visible(chat_id):
             self.chat_state_changed.emit(chat_id)
 
@@ -972,7 +815,7 @@ class ChatController(QObject):
         sender = self.sender()
         if sender is not None and sender is not self._connected_workers.get(chat_id):
             return
-        started = _perf_start()
+        started = perf_start()
         item_count = 0
         try:
             model = self.model_for(chat_id)
@@ -993,7 +836,7 @@ class ChatController(QObject):
                 self._prewarm_tokens[chat_id] = token
                 self._spawn(self._apply_plan_prewarm(chat_id, model, items, keys, token))
                 if self._is_visible(chat_id):
-                    self._update_token_bar(chat_id, state)
+                    self.chat_tokens_changed.emit(chat_id)
                 return
             divergence = model.find_divergence(keys)
             if divergence < 0:
@@ -1008,14 +851,14 @@ class ChatController(QObject):
                 self._rendered_chats.add(chat_id)
                 self._set_loading(chat_id, False)
             if self._is_visible(chat_id):
-                self._update_token_bar(chat_id, state)
+                self.chat_tokens_changed.emit(chat_id)
         finally:
-            if _PERF_LOG:
+            if PERF_LOG:
                 logger.info(
                     "[perf] gui.plan chat=%s rows=%d ms=%.2f",
                     chat_id,
                     item_count,
-                    _perf_elapsed_ms(started),
+                    perf_elapsed_ms(started),
                 )
 
     async def _apply_plan_staged(
@@ -1066,7 +909,7 @@ class ChatController(QObject):
         sender = self.sender()
         if sender is not None and sender is not self._connected_workers.get(chat_id):
             return
-        started = _perf_start()
+        started = perf_start()
         update_count = 0
         try:
             state = self.session.state(chat_id)
@@ -1074,17 +917,17 @@ class ChatController(QObject):
                 # A staged rebuild owns the model; index-based merges would corrupt
                 # the partially built rows. The terminal plan reconciles instead.
                 return
-            update_count = len(cast(list, updates)) if _PERF_LOG else 0
+            update_count = len(cast(list, updates)) if PERF_LOG else 0
             model = self.model_for(chat_id)
             for row, values in cast(list, updates):
                 model.update_item(row, values)
         finally:
-            if _PERF_LOG:
+            if PERF_LOG:
                 logger.info(
                     "[perf] gui.stream chat=%s rows=%d ms=%.2f",
                     chat_id,
                     update_count,
-                    _perf_elapsed_ms(started),
+                    perf_elapsed_ms(started),
                 )
 
     @Slot(str, str, object, str)
@@ -1123,8 +966,6 @@ class ChatController(QObject):
         state.is_busy = True
         self._refresh_sidebar()
         self.chat_state_changed.emit(chat_id)
-        if self._is_visible(chat_id):
-            self._update_button_state(chat_id)
 
     @Slot(str, int)
     def _on_turn_finished(self, chat_id: str, gen_id: int) -> None:
@@ -1141,8 +982,6 @@ class ChatController(QObject):
         self.session.mark_chat_updated(chat_id)
         self._refresh_sidebar()
         self.chat_state_changed.emit(chat_id)
-        if self._is_visible(chat_id):
-            self._update_button_state(chat_id)
 
     @Slot(str, object)
     def _on_approval_needed(self, chat_id: str, event: object) -> None:
@@ -1157,9 +996,6 @@ class ChatController(QObject):
         state.pending_tool_info = info
         state.approval_text = f"Approve {info.get('name', '')}?"
         self._refresh_sidebar()
-        if self._is_visible(chat_id):
-            self._approval_text = state.approval_text
-            self._set_approval_visible(True)
         self.chat_state_changed.emit(chat_id)
 
     @Slot(str)
@@ -1174,8 +1010,6 @@ class ChatController(QObject):
         state = self.session.state(chat_id)
         state.pending_tool_info = None
         state.approval_text = ""
-        if self._is_visible(chat_id):
-            self._set_approval_visible(False)
         self.chat_state_changed.emit(chat_id)
 
     @Slot(str, int, int)
@@ -1191,7 +1025,7 @@ class ChatController(QObject):
         state.true_input_tokens = input_tokens
         state.true_output_cum = output_cum
         if self._is_visible(chat_id):
-            self._update_token_bar(chat_id, state)
+            self.chat_tokens_changed.emit(chat_id)
 
     @Slot(str, str, str)
     def _on_error(self, chat_id: str, brief: str, detail: str) -> None:
@@ -1288,7 +1122,7 @@ class ChatController(QObject):
         if not chat_id:
             return
         model = self.model_for(chat_id)
-        model.append_item(build_user_item(text), "u:" + _content_hash(text))
+        model.append_item(build_user_item(text), "u:" + content_hash(text))
 
     def _append_waiting_placeholder(self, chat_id: str) -> None:
         """Optimistically append the pre-response scanner to a chat's model.
@@ -1302,58 +1136,8 @@ class ChatController(QObject):
         model.append_item(build_waiting_item(), "w:pending")
 
     # ------------------------------------------------------------------
-    #  State: token bar / buttons / loading
+    #  State: loading
     # ------------------------------------------------------------------
-
-    def _update_token_bar(self, chat_id: str, state: ChatState | None = None) -> None:
-        """Update the token counts shown for a chat.
-
-        Args:
-            chat_id: The chat whose tokens to show.
-            state: Optional chat state carrying true API token counts.
-        """
-        if not chat_id:
-            return
-        ctx = state.true_input_tokens if state else 0
-        out = state.true_output_cum if state else 0
-        self._set_token_counts(ctx, out)
-        self.chat_tokens_changed.emit(chat_id)
-
-    def _set_token_counts(self, input_tokens: int, output_tokens: int) -> None:
-        """Store and emit new token counts.
-
-        Args:
-            input_tokens: Context (input) token count.
-            output_tokens: Cumulative output token count.
-        """
-        self._input_tokens = input_tokens
-        self._output_tokens = output_tokens
-        self.token_counts_changed.emit(input_tokens, output_tokens)
-
-    def _update_button_state(self, chat_id: str = "") -> None:
-        """Reflect a chat's busy state on the focused busy property.
-
-        Args:
-            chat_id: The chat to reflect.
-        """
-        target = chat_id or self.active_chat_id
-        state = self.session.state(target) if target else None
-        is_busy = bool(state and state.is_busy)
-        if self._busy == is_busy:
-            return
-        self._busy = is_busy
-        self.busy_changed.emit(is_busy)
-
-    def _set_approval_visible(self, visible: bool) -> None:
-        """Show or hide the approval bar.
-
-        Args:
-            visible: ``True`` to show, ``False`` to hide.
-        """
-        if self._approval_visible == visible:
-            return
-        self._approval_visible = visible
-        self.approval_visibility_changed.emit(visible)
 
     def _set_loading(self, chat_id: str, loading: bool) -> None:
         """Set a chat's switch rebuild loading flag.

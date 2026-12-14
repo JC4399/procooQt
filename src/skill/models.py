@@ -7,6 +7,22 @@ from enum import StrEnum
 from pydantic import BaseModel
 
 
+def count_tool_modes(tools: dict[str, str]) -> tuple[int, int, int]:
+    """Count how many tools are in each permission mode.
+
+    Args:
+        tools: Mapping of tool name to mode (``"allow"``/``"ask"``/``"block"``).
+
+    Returns:
+        An ``(allow, ask, block)`` tuple.
+    """
+    return (
+        sum(1 for mode in tools.values() if mode == "allow"),
+        sum(1 for mode in tools.values() if mode == "ask"),
+        sum(1 for mode in tools.values() if mode == "block"),
+    )
+
+
 class ValidationLevel(StrEnum):
     """Severity level for a validation issue."""
 
@@ -71,11 +87,9 @@ class ToolInfo(BaseModel):
     Attributes:
         name: Tool function name (derived from the Python filename without extension).
         skill_path: Relative path of the parent skill from skills_dir.
-        description: First line of the tool function's docstring.
         filepath: Absolute path to the tool's ``.py`` file.
     """
 
     name: str
     skill_path: str
-    description: str
     filepath: str

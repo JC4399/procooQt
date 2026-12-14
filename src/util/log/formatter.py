@@ -4,6 +4,12 @@ from __future__ import annotations
 
 import logging
 import sys
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from ...skill.models import ValidationIssue
 
 _COLORS = {
     "DEBUG": "\033[36m",
@@ -81,23 +87,71 @@ def format_tool_change(full_tool_name: str, value: str) -> str:
 
 def format_preset_save(preset_name: str, activated: list[str], tools: dict) -> str:
     """Return an ANSI-colored string for a preset save log line."""
-    color_name = _WHITE_BOLD + preset_name + _RESET
-    color_label = _GREEN + "save" + _RESET
-    return f"Preset {color_label}  {color_name:<30}  activated={activated}  tools={tools}"
+    return _format_preset(preset_name, "save", _GREEN, activated=activated, tools=tools)
 
 
 def format_preset_load(preset_name: str, activated: list[str], tools: dict) -> str:
     """Return an ANSI-colored string for a preset load log line."""
-    color_name = _WHITE_BOLD + preset_name + _RESET
-    color_label = _BLUE + "load" + _RESET
-    return f"Preset {color_label}  {color_name:<30}  activated={activated}  tools={tools}"
+    return _format_preset(preset_name, "load", _BLUE, activated=activated, tools=tools)
 
 
 def format_preset_delete(preset_name: str) -> str:
     """Return an ANSI-colored string for a preset delete log line."""
+    return _format_preset(preset_name, "delete", _COLORS["ERROR"])
+
+
+def _format_preset(
+    preset_name: str,
+    action: str,
+    color: str,
+    *,
+    activated: list[str] | None = None,
+    tools: dict | None = None,
+) -> str:
+    """Return a preset log line with a colored action and name.
+
+    Args:
+        preset_name: The preset's name.
+        action: The action label (``save`` / ``load`` / ``delete``).
+        color: ANSI colour applied to the action label.
+        activated: Activated skill paths, omitted when ``None``.
+        tools: Tool-mode mapping, omitted when ``None``.
+
+    Returns:
+        The formatted log line.
+    """
     color_name = _WHITE_BOLD + preset_name + _RESET
-    color_label = _COLORS["ERROR"] + "delete" + _RESET
-    return f"Preset {color_label}  {color_name}"
+    color_label = color + action + _RESET
+    line = f"Preset {color_label}  {color_name:<30}"
+    if activated is not None:
+        line += f"  activated={activated}"
+    if tools is not None:
+        line += f"  tools={tools}"
+    return line
+
+
+def log_validation_report(title: str, issues: Sequence[ValidationIssue]) -> None:
+    """Log a validation summary with severity-tagged lines.
+
+    Args:
+        title: Report title, e.g. ``"Skill"`` or ``"Automation"``.
+        issues: The collected validation issues; nothing is logged when empty.
+    """
+    if not issues:
+        return
+    logger = logging.getLogger("procoo_qt")
+    errors = [issue for issue in issues if issue.level.value == "error"]
+    warnings = [issue for issue in issues if issue.level.value == "warning"]
+
+    logger.info("=== %s Validation Report ===", title)
+    for issue in issues:
+        tag = issue.level.value.upper()
+        extra = f" ({issue.field})" if issue.field else ""
+        if issue.level.value == "error":
+            logger.error("  [%s] %s%s: %s", tag, issue.source, extra, issue.message)
+        else:
+            logger.warning("  [%s] %s%s: %s", tag, issue.source, extra, issue.message)
+    logger.info("--- %d error(s), %d warning(s) ---", len(errors), len(warnings))
 
 
 def log_chat_skills(

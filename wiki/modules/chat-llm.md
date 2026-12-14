@@ -5,15 +5,14 @@ Source: `src/chat/llm.py`
 ## Purpose
 
 OpenAI-compatible chat communication layer: response dataclasses
-(`TokenUsage`, `LLMResponse`), JSON-repair helpers, and an
-`OpenAIModel` client with streaming support.
+(`TokenUsage`, `LLMResponse`) and a streaming-only `OpenAIModel` client.
 
 ## Deliverables
 
-- `TokenUsage` (input/output tokens + timing).
-- `LLMResponse` (content blocks + id + usage).
-- `OpenAIModel` — `AsyncClient` wrapper returning either a single
-  `LLMResponse` or an `AsyncGenerator[LLMResponse]`.
+- `TokenUsage` (input/output tokens).
+- `LLMResponse` (content blocks + usage).
+- `OpenAIModel` — `AsyncClient` wrapper returning an
+  `AsyncGenerator[LLMResponse]`.
 
 ## Content block format
 
@@ -33,7 +32,6 @@ OpenAI-compatible chat communication layer: response dataclasses
 2. Capture `usage` from the final chunk (`stream_options.include_usage`).
 3. Build content blocks per chunk and `yield LLMResponse`.
 
-### Non-streaming (`_parse_completion_response`)
 
 1. Read `reasoning`/`reasoning_content`, `content`, and `tool_calls`.
 2. Repair tool-call arguments with `_json_loads_with_repair`.
@@ -47,23 +45,20 @@ OpenAI-compatible chat communication layer: response dataclasses
 |---|---|---|
 | `input_tokens` | `int` | prompt tokens |
 | `output_tokens` | `int` | completion tokens |
-| `time` | `float` | wall-clock seconds |
 
 ### `LLMResponse`
 
 | Field | Type | Description |
 |---|---|---|
 | `content` | `list[dict]` | content blocks |
-| `id` | `str` | UUID hex (default) |
 | `usage` | `TokenUsage \| None` | optional usage |
-| `metadata` | `dict \| None` | optional |
 
 ### `OpenAIModel.__init__`
 
 | | |
 |---|---|
-| Signature | `def __init__(self, model_name: str, api_key: str \| None = None, stream: bool = True, client_kwargs: dict[str, Any] \| None = None, generate_kwargs: dict[str, Any] \| None = None) -> None` |
-| Inputs | `model_name` — model id; `api_key` — optional key (defaults to env); `stream` — streaming mode; `client_kwargs` — extra `AsyncClient` args (e.g. `base_url`); `generate_kwargs` — merged into every request. |
+| Signature | `def __init__(self, model_name: str, api_key: str \| None = None, client_kwargs: dict[str, Any] \| None = None) -> None` |
+| Inputs | `model_name` — model id; `api_key` — optional key (defaults to env); `client_kwargs` — extra `AsyncClient` args (e.g. `base_url`); `generate_kwargs` — merged into every request. |
 | Output | `None` |
 | Side effects | builds `openai.AsyncClient`. |
 
@@ -71,13 +66,12 @@ OpenAI-compatible chat communication layer: response dataclasses
 
 | | |
 |---|---|
-| Signature | `async def __call__(self, messages, tools=None, tool_choice=None, **kwargs) -> LLMResponse \| AsyncGenerator[LLMResponse]` |
-| Inputs | `messages` — OpenAI message dicts; `tools` — tool schemas; `tool_choice` — `auto`/`none`/`required`/function name; `**kwargs` — extra API args. |
-| Output | `LLMResponse` (non-stream) or `AsyncGenerator` (stream). |
-| Flow | validate messages → build `api_kwargs` → add tools/tool_choice/stream_options → `client.chat.completions.create` → parse. |
+| Signature | `async def __call__(self, messages, tools=None) -> AsyncGenerator[LLMResponse]` |
+| Inputs | `messages` — OpenAI message dicts; `tools` — tool schemas. |
+| Output | `AsyncGenerator[LLMResponse]`. |
+| Flow | validate messages → build `api_kwargs` (always `stream=True` + `stream_options`) → add tools → `client.chat.completions.create` → parse. |
 | Raises | `ValueError` if messages not a list or missing `role`/`content`. |
 
-### JSON helpers
 
 | Function | Signature | Purpose |
 |---|---|---|

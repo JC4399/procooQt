@@ -10,9 +10,10 @@ Fenced code blocks are highlighted by ``pygments`` using
 :func:`~src.qt.latex.render_math_fragment` and inlined as ``data:`` URI images,
 so no temporary files are created.
 
-Because the source is untrusted LLM output, the fragment is sanitized:
-``<script>``/``<style>`` blocks, ``on*`` event attributes, and unsafe URL schemes are
-dropped.
+Because the source is untrusted LLM output, raw HTML is never emitted: the
+renderer drops ``html_block``/``html_inline`` tokens, every other token is
+HTML-escaped, and link/image targets go through :func:`_safe_href` so unsafe URL
+schemes are dropped.
 """
 
 from __future__ import annotations
@@ -127,29 +128,10 @@ def _highlight_code(code: str, lang: str, _attrs: str) -> str:
 
 
 # ------------------------------------------------------------------
-#  Sanitizer
+#  URL safety
 # ------------------------------------------------------------------
 
-_SCRIPT_STYLE_RE = re.compile(
-    r"<\s*(script|style)\b[^>]*>.*?<\s*/\s*\1\s*>", re.IGNORECASE | re.DOTALL
-)
-_EVENT_ATTR_RE = re.compile(r"\son\w+\s*=\s*(?:\"[^\"]*\"|'[^']*'|[^\s>]+)", re.IGNORECASE)
-_JS_URL_RE = re.compile(r"(href|src)\s*=\s*([\"'])\s*javascript:[^\"']*\2", re.IGNORECASE)
 _UNSAFE_URL_RE = re.compile(r"^\s*(?:javascript|data|vbscript):", re.IGNORECASE)
-
-
-def _sanitize(fragment: str) -> str:
-    """Strip scripts, event handlers, and unsafe URLs from rendered HTML.
-
-    Args:
-        fragment: The rendered HTML fragment.
-
-    Returns:
-        The sanitized fragment.
-    """
-    fragment = _SCRIPT_STYLE_RE.sub("", fragment)
-    fragment = _EVENT_ATTR_RE.sub("", fragment)
-    return _JS_URL_RE.sub("", fragment)
 
 
 def _safe_href(url: str) -> str:
@@ -256,30 +238,6 @@ class _TerminalRenderer(RendererHTML):
     #  Inline tokens
     # ------------------------------------------------------------------
 
-    def text(self, tokens: Sequence[Token], idx: int, options: OptionsDict, env: EnvType) -> str:
-        """Render a text run.
-
-        Args:
-            tokens: Inline tokens.
-            idx: Index of the text token.
-            options: Parser options.
-            env: Parser environment.
-
-        Returns:
-            Escaped text.
-        """
-        return escapeHtml(tokens[idx].content)
-
-    def softbreak(
-        self, tokens: Sequence[Token], idx: int, options: OptionsDict, env: EnvType
-    ) -> str:
-        """Render a soft line break.
-
-        Returns:
-            A newline (collapsed to a space in the paragraph).
-        """
-        return "\n"
-
     def hardbreak(
         self, tokens: Sequence[Token], idx: int, options: OptionsDict, env: EnvType
     ) -> str:
@@ -327,22 +285,6 @@ class _TerminalRenderer(RendererHTML):
             The closing HTML.
         """
         return "</font></i>"
-
-    def s_open(self, tokens: Sequence[Token], idx: int, options: OptionsDict, env: EnvType) -> str:
-        """Open a struck-through run.
-
-        Returns:
-            The opening HTML.
-        """
-        return "<s>"
-
-    def s_close(self, tokens: Sequence[Token], idx: int, options: OptionsDict, env: EnvType) -> str:
-        """Close a struck-through run.
-
-        Returns:
-            The closing HTML.
-        """
-        return "</s>"
 
     def code_inline(
         self, tokens: Sequence[Token], idx: int, options: OptionsDict, env: EnvType
@@ -933,16 +875,13 @@ def _build_parser() -> MarkdownIt:
         A parser with terminal rendering, tables, strikethrough, task lists,
         footnotes, and dollar-delimited math enabled.
     """
-    parser = MarkdownIt(
-        "commonmark", {"highlight": _highlight_code}, renderer_cls=_TerminalRenderer
-    )
+    parser = MarkdownIt("commonmark", renderer_cls=_TerminalRenderer)
     parser.enable(["table", "strikethrough"])
     parser.use(dollarmath_plugin)
     # dollarmath installs its own `math_*` render rules on the renderer instance,
     # which shadow the _TerminalRenderer methods; re-register ours so math spans
     # render as in-memory images rather than the plugin's literal `<span>`s.
     parser.add_render_rule("math_inline", _TerminalRenderer.math_inline)
-    parser.add_render_rule("math_inline_double", _TerminalRenderer.math_inline)
     parser.add_render_rule("math_block", _TerminalRenderer.math_block)
     parser.add_render_rule("math_block_label", _TerminalRenderer.math_block)
     parser.use(tasklists_plugin, enabled=True)
@@ -980,7 +919,7 @@ def render_markdown(text: str) -> str:
     """
     if not text:
         return ""
-    return _sanitize(_parser().render(text))
+    return _parser().render(text)
 
 
 # ------------------------------------------------------------------
@@ -1057,18 +996,6 @@ class IncrementalMarkdown:
         self._scan_pos = 0
         self._fence = None
         self._prev_blank = False
-
-    def render(self, text: str) -> str:
-        """Return HTML for ``text``, reusing the committed prefix when possible.
-
-        Args:
-            text: The full current Markdown source.
-
-        Returns:
-            A sanitized HTML fragment equivalent to ``render_markdown(text)``.
-        """
-        prefix, tail = self.render_parts(text)
-        return prefix + tail
 
     def render_parts(self, text: str) -> tuple[str, str]:
         """Return the committed-prefix and live-tail HTML for ``text``.

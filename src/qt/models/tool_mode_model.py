@@ -8,10 +8,10 @@ can render the group header inline while iterating a single ``Repeater``.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from ..models.base import Item, ListModel
-from ..qt_roles import ToolRole, role_names
+from ..qt_roles import ToolRole
 
 if TYPE_CHECKING:
     from ...skill.models import ToolInfo
@@ -24,13 +24,7 @@ class ToolModeModel(ListModel):
         roles: Tool role mapping (inherited).
     """
 
-    def __init__(self, parent: Any = None) -> None:
-        """Initialise the tool mode model.
-
-        Args:
-            parent: Optional Qt parent object.
-        """
-        super().__init__(role_names(ToolRole), parent)
+    ROLES = ToolRole
 
     # ------------------------------------------------------------------
     #  Public: build
@@ -104,10 +98,7 @@ class ToolModeModel(ListModel):
         """
         return {
             int(ToolRole.TOOL_NAME): tool.name,
-            int(ToolRole.SKILL_PATH): tool.skill_path,
-            int(ToolRole.DESCRIPTION): tool.description,
             int(ToolRole.MODE): modes.get(tool.name, "ask"),
             int(ToolRole.SKILL_DISPLAY_NAME): display_name,
             int(ToolRole.IS_GROUP_START): is_group_start,
-            int(ToolRole.SKILL_SELECTED): True,
         }

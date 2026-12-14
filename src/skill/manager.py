@@ -7,13 +7,11 @@ from collections.abc import Callable
 import logging
 import os
 from pathlib import Path
-import threading
-from typing import Any
 
 import frontmatter
-from watchdog.events import FileSystemEventHandler
-from watchdog.observers import Observer
 
+from ..util.log.formatter import log_validation_report
+from ..util.watch import DebouncedDirWatcher
 from .models import SkillContent, SkillInfo, ToolInfo, ValidationIssue, ValidationLevel
 
 logger = logging.getLogger("procoo_qt")
@@ -40,12 +38,7 @@ class SkillManager:
         self._schema_cache: dict[str, dict] = {}
         self._content_cache: dict[str, tuple[float, SkillContent]] = {}
         self._validation_issues: list[ValidationIssue] = []
-        self._watcher_observer: Any | None = None
-        self._watcher_thread: threading.Thread | None = None
-        self._watcher_callbacks: list[Callable[[], None]] = []
-        self._watcher_timer: threading.Timer | None = None
-        self._watcher_lock = threading.Lock()
-        self._watcher_debounce_sec: float = 0.5
+        self._watcher = DebouncedDirWatcher(self.skills_dir, should_ignore=self._ignore_event)
 
         self.skills: list[SkillInfo] = self.discover_skills()
         self.skill_paths: list[str] = [s.path for s in self.skills]
@@ -267,7 +260,6 @@ class SkillManager:
                 ToolInfo(
                     name=tool_name,
                     skill_path=skill_path,
-                    description="",
                     filepath=filepath_str,
                 )
             )
@@ -660,24 +652,6 @@ class SkillManager:
                 config[tool_info.name] = mode
         return config
 
-    def build_tool_config_by_name(
-        self, tool_modes: dict[str, str], names: list[str]
-    ) -> dict[str, str]:
-        """Build a per-tool mode mapping for explicit tool names.
-
-        Unselected tools default to ``"allow"`` because headless sub-agents
-        cannot ask for user approval.
-
-        Args:
-            tool_modes: Mapping of tool name to mode override.
-            names: Selected tool names.
-
-        Returns:
-            Dict mapping each discovered tool name to its configured mode.
-        """
-        known = {tool_info.name for tool_info in self.all_tools}
-        return {name: tool_modes.get(name, "allow") for name in names if name in known}
-
     def default_tool_modes(self) -> dict[str, str]:
         """Return the default ``"ask"`` mode for every discovered tool."""
         return {t.name: "ask" for t in self.all_tools}
@@ -769,97 +743,39 @@ class SkillManager:
         callback that is already present is a no-op. The watcher itself starts
         lazily on the first registration.
 
-        Uses ``watchdog`` on a background thread.  Events are debounced:
-        after the last file event within ``_watcher_debounce_sec``, every
-        registered *callback* is invoked (on the watchdog thread — the caller is
+        Uses ``watchdog`` on a background thread.  Events are debounced: after
+        the last file event within the quiet period, every registered
+        *callback* is invoked (on the watchdog thread — the caller is
         responsible for marshaling to the UI thread).
 
         Args:
             callback: A callable with no arguments to invoke when skills
                 change.
         """
-        if callback not in self._watcher_callbacks:
-            self._watcher_callbacks.append(callback)
-        if self._watcher_observer is not None:
-            return
-
-        class _SkillDirEventHandler(FileSystemEventHandler):
-            """Debounced event handler — resets timer on each event."""
-
-            def __init__(self, mgr: SkillManager) -> None:
-                super().__init__()
-                self._mgr = mgr
-
-            def on_any_event(self, event) -> None:
-                src = event.src_path if hasattr(event, "src_path") else ""
-                parts = Path(src).parts
-                if "_presets" in parts:
-                    return
-                if "references" in parts and "logs" in parts:
-                    return
-                self._mgr._schedule_refresh()
-
-        event_handler = _SkillDirEventHandler(self)
-        observer = Observer()
-        observer.schedule(event_handler, str(self.skills_dir), recursive=True)
-
-        self._watcher_observer = observer
-
-        def _run_observer() -> None:
-            observer.start()
-            try:
-                while observer.is_alive():
-                    observer.join(1)
-            except KeyboardInterrupt, SystemExit:
-                pass
-
-        self._watcher_thread = threading.Thread(target=_run_observer, daemon=True)
-        self._watcher_thread.start()
+        self._watcher.add_callback(callback)
+        self._watcher.start()
 
     def stop_watching(self) -> None:
         """Stop the skills directory watcher and clean up threads / timers."""
-        if self._watcher_observer is None:
-            return
+        self._watcher.stop()
 
-        with self._watcher_lock:
-            if self._watcher_timer is not None:
-                self._watcher_timer.cancel()
-                self._watcher_timer = None
+    @staticmethod
+    def _ignore_event(src_path: str) -> bool:
+        """Return whether a filesystem event should not trigger a refresh.
 
-        observer = self._watcher_observer
-        observer.stop()
-        observer.join(timeout=2)
+        Preset saves and skill reference/log churn are ignored so the sidebar
+        is not rebuilt for writes it does not display.
 
-        self._watcher_observer = None
-        self._watcher_thread = None
-        self._watcher_callbacks = []
+        Args:
+            src_path: The event's source path.
 
-    # ------------------------------------------------------------------
-    #  Private: Watcher helpers
-    # ------------------------------------------------------------------
-
-    def _schedule_refresh(self) -> None:
-        """Schedule a debounced refresh when a file change is detected.
-
-        Thread-safe: uses a lock to cancel and restart the debounce
-        timer.  After ``_watcher_debounce_sec`` of inactivity, fires
-        the callback.
+        Returns:
+            ``True`` when the event should be dropped.
         """
-        with self._watcher_lock:
-            if self._watcher_timer is not None:
-                self._watcher_timer.cancel()
-            self._watcher_timer = threading.Timer(
-                self._watcher_debounce_sec,
-                self._on_watcher_debounced,
-            )
-            self._watcher_timer.start()
-
-    def _on_watcher_debounced(self) -> None:
-        """Invoke every registered callback after a debounce period."""
-        with self._watcher_lock:
-            callbacks = list(self._watcher_callbacks)
-        for callback in callbacks:
-            callback()
+        parts = Path(src_path).parts
+        if "_presets" in parts:
+            return True
+        return "references" in parts and "logs" in parts
 
     # ------------------------------------------------------------------
     #  Private: Validation
@@ -891,22 +807,7 @@ class SkillManager:
 
     def _print_validation(self) -> None:
         """Log a validation summary with colored tags."""
-        errors = [i for i in self._validation_issues if i.level == ValidationLevel.ERROR]
-        warnings = [i for i in self._validation_issues if i.level == ValidationLevel.WARNING]
-
-        if not self._validation_issues:
-            return
-
-        logger.info("=== Skill Validation Report ===")
-        for issue in self._validation_issues:
-            tag = issue.level.value.upper()
-            extra = f" ({issue.field})" if issue.field else ""
-            if issue.level == ValidationLevel.ERROR:
-                logger.error("  [%s] %s%s: %s", tag, issue.source, extra, issue.message)
-            else:
-                logger.warning("  [%s] %s%s: %s", tag, issue.source, extra, issue.message)
-
-        logger.info("--- %d error(s), %d warning(s) ---", len(errors), len(warnings))
+        log_validation_report("Skill", self._validation_issues)
 
     # ------------------------------------------------------------------
     #  Private: Utilities

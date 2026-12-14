@@ -15,16 +15,16 @@ Related: [`chat-media`](chat-media.md), [`chat-worker`](chat-worker.md).
 
 ## Deliverables
 
-- Chat persistence: `save_chat`, `load_chat`, `load_all_chats`, `list_chats`,
+- Chat persistence: `save_chat`, `load_chat`, `load_all_chats`,
   `list_chat_ids`, `delete_chat`.
 - Chat summary index: `load_summaries` plus the private rebuild/reconcile/update
   helpers, so the sidebar does not parse every full chat file.
 - Media cleanup: `delete_chat` / `delete_session` remove the chat's
   `storage/media/<chat_id>/` folder.
-- Session management: `list_sessions`, `list_session_records`, `get_session`,
-  `get_session_by_id`, `session_id_for`, `get_layout`, `set_layout`,
+- Session management: `list_sessions`, `get_session`,
+  `get_session_by_id`, `get_layout`, `set_layout`,
   `create_session`, `ensure_default_session`, `delete_session`,
-  `set_chat_session`.
+  
 - Stable per-session UUID `id`, backfilled for legacy records by `_ensure_session_ids`.
 - `DEFAULT_SESSION_NAME` module constant.
 
@@ -135,7 +135,6 @@ externally added or removed chats are still picked up.
 | Output | full parsed chat dicts, each carrying an `"id"` key (filename stem), newest first. |
 | Side effects | logs corrupt files, skips them. |
 
-### `list_chats`
 
 | | |
 |---|---|
@@ -171,16 +170,13 @@ externally added or removed chats are still picked up.
 |---|---|---|
 | `_default_layout` | `@staticmethod () -> dict` | `{"splits":[{"chat_ids":[],"active_chat_id":""}]}` |
 | `list_sessions` | `() -> list[str]` | sorted session names |
-| `list_session_records` | `() -> list[dict]` | full records (name, created_at, layout) |
 | `get_session` | `(name: str) -> dict \| None` | one session record |
 | `get_session_by_id` | `(session_id: str) -> dict \| None` | session record by stable UUID |
-| `session_id_for` | `(name: str) -> str` | stable UUID for a session name, or `""` |
 | `get_layout` | `(name: str) -> dict` | stored layout or the default |
 | `set_layout` | `(name: str, layout: dict) -> None` | persist a session's layout; the load-modify-write runs under the store lock |
 | `create_session` | `(name: str, layout: dict \| None = None, session_id: str \| None = None) -> str` | raises `ValueError` on duplicate; returns the session UUID; the check + append run under the store lock |
 | `ensure_default_session` | `() -> str` | create `Default` if none; return first session name |
 | `delete_session` | `(name: str) -> list[str]` | delete session **and its chats**; return deleted chat ids |
-| `set_chat_session` | `(chat_id: str, session_name: str \| None) -> None` | assign/clear a chat's session |
 
 ### Private
 

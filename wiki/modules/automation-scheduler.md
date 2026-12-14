@@ -19,7 +19,7 @@ and enabled automations whose end date has passed are auto-disabled through
 
 - `AutomationScheduler(manager, runner, on_result)`.
 - `start()` / `stop()` lifecycle; `notify_changed()` to reschedule after edits.
-- `run_now(automation) -> AutomationResult` for manual runs.
+- `run_now(automation) -> AutomationResult` for manual runs (used by the automation controller).
 - Cron parsing via `croniter`; date-window gating via
   `parse_iso_date` (from `automation.models`).
 

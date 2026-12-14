@@ -15,10 +15,7 @@ from pathlib import Path
 import traceback
 from typing import Any, cast
 
-from .llm import (
-    LLMResponse,
-    OpenAIModel,
-)
+from .llm import OpenAIModel
 from .media import MediaStore
 
 logger = logging.getLogger("procoo_qt")
@@ -78,7 +75,6 @@ class Agent:
         tool_config: dict[str, str],
         skills_dir: str,
         system_message: str = "You are a helpful assistant.",
-        sampling_config: dict | None = None,
         initial_messages: list[dict] | None = None,
         summary_prompt: str = "",
         chat_limits: dict | None = None,
@@ -95,7 +91,6 @@ class Agent:
             tool_config: Per-tool mode mapping (``"allow"``, ``"ask"``, ``"block"``).
             skills_dir: Path to the skills directory.
             system_message: Base system prompt for the agent.
-            sampling_config: Optional LLM sampling parameters.
             initial_messages: Optional list of role/content dicts to seed
                 the conversation history with.
             summary_prompt: Instruction used when summarizing an over-limit chat.
@@ -120,7 +115,6 @@ class Agent:
         self._current_assistant_msg: dict | None = None
         self.skills_dir = skills_dir
         self.activated_skills = [s.get("path", "") for s in activated_skill_contents]
-        self.activated_skill_contents: list[dict] = list(activated_skill_contents)
         self._tool_defs: list[dict] = list(tool_functions) if tool_functions else []
         self._pending_sys_message: str = ""
         self._committed_activated: set[str] = set(self.activated_skills)
@@ -167,7 +161,6 @@ class Agent:
             model_name=model.get("model_name", "qwen2.5"),
             api_key=model.get("api_key", "ollama"),
             client_kwargs={"base_url": model.get("api_base", "http://localhost:11434/v1")},
-            stream=True,
         )
 
     def set_model(self, model: dict) -> None:
@@ -237,7 +230,6 @@ class Agent:
         self._committed_activated = set(new_activated_names)
         self._tools = {td["name"]: td for td in tool_functions}
         self.activated_skills = list(new_activated_names)
-        self.activated_skill_contents = list(activated_skill_contents)
         self._tool_defs = list(tool_functions) if tool_functions else []
         self.set_tool_config(tool_config)
 
@@ -308,7 +300,6 @@ class Agent:
                 added_tools.append(tname)
 
         self.activated_skills = list(new_activated_names)
-        self.activated_skill_contents = list(activated_skill_contents)
         self._tool_defs = list(tool_functions) if tool_functions else []
 
         self.set_tool_config(tool_config)
@@ -579,16 +570,11 @@ class Agent:
 
         tool_blocks: list[dict] = []
         last_usage = None
-        if self._model.stream:
-            async for chunk in cast(AsyncGenerator, res):
-                tool_blocks = await self._process_blocks(chunk.content)
-                if chunk.usage:
-                    last_usage = chunk.usage
-                await asyncio.sleep(0)
-        else:
-            cr = cast(LLMResponse, res)
-            tool_blocks = await self._process_blocks(cr.content)
-            last_usage = cr.usage
+        async for chunk in cast(AsyncGenerator, res):
+            tool_blocks = await self._process_blocks(chunk.content)
+            if chunk.usage:
+                last_usage = chunk.usage
+            await asyncio.sleep(0)
 
         if last_usage:
             self.api_output_sum += last_usage.output_tokens
@@ -985,17 +971,11 @@ class Agent:
         response_text = ""
         try:
             res = await self._model(prompt, tools=None)
-            if self._model.stream:
-                async for chunk in cast(AsyncGenerator, res):
-                    for block in chunk.content:
-                        if isinstance(block, dict) and block.get("type") == "response":
-                            response_text = block.get("response", "") or response_text
-                    await asyncio.sleep(0)
-            else:
-                cr = cast(LLMResponse, res)
-                for block in cr.content:
+            async for chunk in cast(AsyncGenerator, res):
+                for block in chunk.content:
                     if isinstance(block, dict) and block.get("type") == "response":
                         response_text = block.get("response", "") or response_text
+                await asyncio.sleep(0)
         except Exception as e:
             logger.error("Agent[%s] summarization failed: %s", self.chat_id, e)
 

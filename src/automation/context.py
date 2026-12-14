@@ -11,11 +11,11 @@ Scripts run on the single qasync event loop, so they must never block it.
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import time
 from typing import TYPE_CHECKING, Any
 
+from ..chat.headless import last_assistant_text, run_headless_agent
 from ..chat.manager import chat_manager
 from ..util.error.types import AutomationError
 
@@ -139,28 +139,11 @@ class AutomationContext:
         Raises:
             AutomationError: When the agent emits an error or produces no text.
         """
-        task = asyncio.ensure_future(agent.run(prompt))
-        error_message = ""
-        try:
-            while not task.done() or not agent.event_queue.empty():
-                try:
-                    event = await asyncio.wait_for(agent.event_queue.get(), timeout=0.1)
-                except TimeoutError:
-                    if not task.done():
-                        continue
-                    break
-                error_message = self._log_event(event, error_message)
-            if not task.done():
-                await task
-        except asyncio.CancelledError:
-            if not task.done():
-                task.cancel()
-            raise
-
+        error_message = await run_headless_agent(agent, prompt, on_event=self._log_event)
         if error_message:
             raise AutomationError(brief=error_message, detail=error_message)
 
-        text = self._last_assistant_text(agent)
+        text = last_assistant_text(agent)
         if not text:
             raise AutomationError(
                 brief="Automation agent returned no response.",
@@ -168,39 +151,14 @@ class AutomationContext:
             )
         return text
 
-    def _log_event(self, event: dict, error_message: str) -> str:
-        """Record an agent event in the run log and return any error brief.
+    def _log_event(self, event: dict) -> None:
+        """Record an agent event in the run log.
 
         Args:
             event: The agent event dict.
-            error_message: The error brief accumulated so far.
-
-        Returns:
-            The updated error brief.
         """
         etype = event.get("type", "")
         if etype == "tool_call":
             self.log(f"[agent] tool_call {event.get('name', '')} ({event.get('mode', '')})")
         elif etype == "tool_result":
             self.log(f"[agent] tool_result {event.get('name', '')}")
-        elif etype == "error":
-            error_message = event.get("brief") or event.get("detail") or "Agent error"
-        return error_message
-
-    @staticmethod
-    def _last_assistant_text(agent: Any) -> str:
-        """Return the last non-empty assistant message content.
-
-        Args:
-            agent: The live headless ``Agent``.
-
-        Returns:
-            The assistant text, or an empty string.
-        """
-        for message in reversed(agent.messages):
-            if message.get("role") != "assistant":
-                continue
-            content = message.get("content")
-            if isinstance(content, str) and content.strip():
-                return content.strip()
-        return ""

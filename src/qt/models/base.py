@@ -1,13 +1,14 @@
 """Reusable ``QAbstractListModel`` base driving QML ``ListView`` delegates.
 
-Concrete models declare their roles as an ``IntEnum`` and store each row as a plain
-``dict`` keyed by role id. This keeps the Python side free of Qt item classes while
-still giving QML typed role access.
+Concrete models declare their roles as an ``IntEnum`` via :attr:`ListModel.ROLES`
+and store each row as a plain ``dict`` keyed by role id. This keeps the Python
+side free of Qt item classes while still giving QML typed role access.
 """
 
 from __future__ import annotations
 
-from typing import Any
+from enum import IntEnum
+from typing import Any, ClassVar
 
 from PySide6.QtCore import (
     QAbstractListModel,
@@ -18,6 +19,8 @@ from PySide6.QtCore import (
     Slot,
 )
 
+from ..qt_roles import role_names
+
 ParentIndex = QModelIndex | QPersistentModelIndex
 Item = dict[int, Any]
 
@@ -27,17 +30,25 @@ class ListModel(QAbstractListModel):
 
     Attributes:
         roles: Mapping of role id to UTF-8 role name.
+        ROLES: Role enum a subclass declares instead of passing ``roles``.
     """
 
-    def __init__(self, roles: dict[int, bytes], parent: Any = None) -> None:
+    #: Role enum used to build :attr:`roles`.
+    ROLES: ClassVar[type[IntEnum] | None] = None
+
+    def __init__(self, parent: Any = None) -> None:
         """Initialise the model.
 
         Args:
-            roles: Mapping of role id to UTF-8 role name.
             parent: Optional Qt parent object.
+
+        Raises:
+            ValueError: When the subclass declares no :attr:`ROLES`.
         """
         super().__init__(parent)
-        self.roles = roles
+        if self.ROLES is None:
+            raise ValueError("ListModel subclass must declare ROLES")
+        self.roles = role_names(self.ROLES)
         self._items: list[Item] = []
         self._keys: list[str] = []
 
@@ -89,7 +100,7 @@ class ListModel(QAbstractListModel):
 
         Args:
             items: The new list of role-keyed rows.
-            keys: Optional per-row identity keys used by :meth:`diff_update`.
+            keys: Optional per-row identity keys used by :meth:`merge_items`.
                 Defaults to empty keys, which makes every row unique.
         """
         if keys is None:
@@ -99,48 +110,13 @@ class ListModel(QAbstractListModel):
         self._keys = list(keys)
         self.endResetModel()
 
-    def diff_update(self, items: list[Item], keys: list[str]) -> int:
-        """Incrementally align rows to ``items`` using per-row identity keys.
-
-        Rows whose key matches the existing row at the same index are left
-        untouched; the first mismatching index and everything after it is
-        removed and re-inserted.
-
-        Args:
-            items: The new list of role-keyed rows.
-            keys: Per-row identity keys, one per item (e.g. content hashes).
-
-        Returns:
-            The divergence index, or ``-1`` if the model was already up to date.
-
-        Raises:
-            ValueError: If ``keys`` and ``items`` differ in length.
-        """
-        if len(keys) != len(items):
-            raise ValueError("keys length must match items length")
-        divergence = self.find_divergence(keys)
-        if divergence < 0:
-            return -1
-        if divergence < len(self._items):
-            self.beginRemoveRows(QModelIndex(), divergence, len(self._items) - 1)
-            del self._items[divergence:]
-            del self._keys[divergence:]
-            self.endRemoveRows()
-        if divergence < len(items):
-            self.beginInsertRows(QModelIndex(), divergence, len(items) - 1)
-            self._items.extend(items[divergence:])
-            self._keys.extend(keys[divergence:])
-            self.endInsertRows()
-        return divergence
-
     def merge_items(self, items: list[Item], keys: list[str]) -> int:
         """Align rows to ``items`` by identity key, updating matched rows in place.
 
-        Structural changes (add/remove/reorder) use the same divergence logic as
-        :meth:`diff_update`, but rows whose key matches at the same index have
-        their changed roles merged via :meth:`update_item` instead of being
-        removed and re-inserted. This preserves delegates (and any running QML
-        animations) for rows that only changed value.
+        Rows whose key matches at the same index have their changed roles merged
+        via :meth:`update_item` instead of being removed and re-inserted, so their
+        delegates (and any running QML animations) survive a value-only change.
+        Everything from the first diverging index onward is replaced.
 
         Args:
             items: The new list of role-keyed rows.
@@ -240,27 +216,9 @@ class ListModel(QAbstractListModel):
         top_left = self.index(row, 0)
         self.dataChanged.emit(top_left, top_left, list(values.keys()))
 
-    def clear(self) -> None:
-        """Remove all rows."""
-        self.set_items([])
-
     # ------------------------------------------------------------------
     #  Slots: QML access
     # ------------------------------------------------------------------
-
-    @Slot(int, result="QVariantMap")
-    def get(self, row: int) -> dict[str, Any]:
-        """Return a row as a string-keyed map for QML.
-
-        Args:
-            row: The row index.
-
-        Returns:
-            The role-keyed row, or an empty map if out of range.
-        """
-        if 0 <= row < len(self._items):
-            return {str(role): value for role, value in self._items[row].items()}
-        return {}
 
     @Slot(result=int)
     def count(self) -> int:

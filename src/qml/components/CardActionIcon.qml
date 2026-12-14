@@ -16,12 +16,10 @@ Item {
     implicitHeight: 16
     opacity: enabled ? 1.0 : 0.4
 
-    Text {
+    MonoText {
         anchors.centerIn: parent
         text: root.glyph
         color: mouseArea.containsMouse ? root.hoverColor : root.iconColor
-        font.family: Theme.fontMono
-        font.pointSize: Theme.metrics.fontSizeBase
     }
 
     MouseArea {

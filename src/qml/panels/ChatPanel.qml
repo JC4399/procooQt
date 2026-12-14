@@ -29,37 +29,6 @@ Rectangle {
     border.color: Theme.colors.borderDefault
     border.width: 1
 
-    // ------------------------------------------------------------------
-    //  Shared action button
-    // ------------------------------------------------------------------
-
-    component ActionButton: Button {
-        id: control
-
-        property color baseColor: Theme.colors.surfaceBg
-        property color labelColor: Theme.colors.textPrimary
-
-        implicitHeight: 28
-        implicitWidth: Theme.metrics.buttonWidthMedium
-        font.family: Theme.fontMono
-        font.pointSize: Theme.metrics.fontSizeBase
-
-        background: Rectangle {
-            color: control.down ? Theme.colors.hoverBg : control.baseColor
-            radius: Theme.metrics.buttonRadius
-            border.color: Theme.colors.borderDefault
-            border.width: 1
-        }
-
-        contentItem: Text {
-            text: control.text
-            color: control.enabled ? control.labelColor : Theme.colors.textDisabled
-            font: control.font
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-        }
-    }
-
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
@@ -69,7 +38,6 @@ Rectangle {
         // ----------------------------------------------------------
         ChatTabBar {
             Layout.fillWidth: true
-            panelIndex: panel.slot
             tabModel: panel.panelModel ? panel.panelModel.tabModel : null
             onNewChatRequested: session._handle_new_chat(panel.slot)
             onTabClicked: function (chatId) {
@@ -99,27 +67,22 @@ Rectangle {
             border.width: 1
             radius: Theme.metrics.chatContainerRadius
 
-            Item {
-                id: transcriptHost
-                anchors.fill: parent
+            Repeater {
+                model: panel.panelModel ? panel.panelModel.transcriptModel : null
 
-                Repeater {
-                    model: panel.panelModel ? panel.panelModel.transcriptModel : null
-
-                    delegate: ChatTranscript {
-                        anchors.fill: parent
-                        visible: model.chat_id === (panel.panelModel
-                                                    ? panel.panelModel.activeChatId : "")
-                        chatId: model.chat_id
-                        chatModel: panel.panelModel
-                                   ? panel.panelModel.chatModelFor(model.chat_id) : null
-                        busy: panel.panelModel
-                              && panel.panelModel.activeChatId === model.chat_id
-                              ? panel.panelModel.busy : false
-                        loading: panel.panelModel
-                                 && panel.panelModel.activeChatId === model.chat_id
-                                 ? panel.panelModel.loading : false
-                    }
+                delegate: ChatTranscript {
+                    anchors.fill: parent
+                    visible: model.chat_id === (panel.panelModel
+                                                ? panel.panelModel.activeChatId : "")
+                    chatId: model.chat_id
+                    chatModel: panel.panelModel
+                               ? panel.panelModel.chatModelFor(model.chat_id) : null
+                    busy: panel.panelModel
+                          && panel.panelModel.activeChatId === model.chat_id
+                          ? panel.panelModel.busy : false
+                    loading: panel.panelModel
+                             && panel.panelModel.activeChatId === model.chat_id
+                             ? panel.panelModel.loading : false
                 }
             }
         }
@@ -231,7 +194,8 @@ Rectangle {
             ColumnLayout {
                 spacing: 6
 
-                ActionButton {
+                FlatButton {
+                    implicitHeight: 28
                     text: qsTr("Send")
                     visible: !(panel.panelModel && panel.panelModel.busy)
                     baseColor: Theme.colors.buttonPrimaryBg
@@ -239,7 +203,8 @@ Rectangle {
                     onClicked: panel.submit()
                 }
 
-                ActionButton {
+                FlatButton {
+                    implicitHeight: 28
                     text: qsTr("Stop")
                     visible: panel.panelModel ? panel.panelModel.busy : false
                     baseColor: Theme.colors.buttonPrimaryBg
@@ -247,7 +212,8 @@ Rectangle {
                     onClicked: chat._handle_stop_for(panel.activeChatId())
                 }
 
-                ActionButton {
+                FlatButton {
+                    implicitHeight: 28
                     text: qsTr("Regenerate")
                     visible: !(panel.panelModel && panel.panelModel.busy)
                     onClicked: chat._handle_regenerate_for(panel.activeChatId())
@@ -322,24 +288,6 @@ Rectangle {
 
     function activeChatId() {
         return panel.panelModel ? panel.panelModel.activeChatId : ""
-    }
-
-    // Return the transcript currently shown for this panel's active chat.
-    function activeTranscript() {
-        for (let i = 0; i < transcriptHost.children.length; i++) {
-            const child = transcriptHost.children[i]
-            if (child.chatId !== undefined && child.visible)
-                return child
-        }
-        return null
-    }
-
-    // While streaming with auto-scroll on, auto-scroll owns the viewport, so any
-    // body caret must yield.
-    function clearCaretFocus() {
-        const transcript = panel.activeTranscript()
-        if (transcript)
-            transcript.clearCaretFocus()
     }
 
     function appendToInput(text) {

@@ -83,10 +83,10 @@ Full turn detail: [`flows/agent-turn-flow`](../flows/agent-turn-flow.md).
 
 | | |
 |---|---|
-| Signature | `def __init__(self, chat_id, model, activated_skill_contents, tool_functions, tool_config, skills_dir, system_message="You are a helpful assistant.", sampling_config=None, initial_messages=None, summary_prompt="", chat_limits=None, tool_env=None, media_dir="") -> None` |
+| Signature | `def __init__(self, chat_id, model, activated_skill_contents, tool_functions, tool_config, skills_dir, system_message="You are a helpful assistant.", initial_messages=None, summary_prompt="", chat_limits=None, tool_env=None, media_dir="") -> None` |
 | Inputs | see docstring; `model` = `{model_name, api_key, api_base}`; `tool_config` = per-tool mode; `initial_messages` seeds history; `summary_prompt` = summarization instruction; `chat_limits` = `{"max_bytes": int, "max_tokens": int}` (0 or negative disables); `tool_env` = extra env vars for tool subprocesses (used by sub-agents for depth/id); `media_dir` = optional root for disk-backed multimodal media. |
 | Output | `None` |
-| Flow | init queue/approvals → store `_base_system_message` → `_build_sys_prompt(activated)` → `ChatTokenTracker` → `_build_model(model)` (`OpenAIModel(stream=True)`) → register tools → log skills. |
+| Flow | init queue/approvals → store `_base_system_message` → `_build_sys_prompt(activated)` → `ChatTokenTracker` → `_build_model(model)` (streaming `OpenAIModel`) → register tools → log skills. |
 
 ### `_build_model` / `set_model`
 

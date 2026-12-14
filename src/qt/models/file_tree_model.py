@@ -15,50 +15,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from ..file_types import FOLDER_ICON, icon_label
 from ..models.base import Item, ListModel
-from ..qt_roles import FileRole, role_names
+from ..qt_roles import FileRole
 from .automation_list_model import fuzzy_match
-
-#: Folder marker shown for directory rows.
-FOLDER_ICON = "dir"
-
-#: Fallback label for files whose extension is not in :data:`_EXT_TO_LABEL`.
-FILE_ICON = "file"
-
-#: Extension → short label shown for file rows.
-_EXT_TO_LABEL: dict[str, str] = {
-    ".py": "py",
-    ".pyi": "py",
-    ".md": "md",
-    ".json": "json",
-    ".yaml": "yaml",
-    ".yml": "yaml",
-    ".toml": "toml",
-    ".sh": "sh",
-    ".bash": "bash",
-    ".js": "js",
-    ".ts": "ts",
-    ".tsx": "tsx",
-    ".jsx": "jsx",
-    ".html": "html",
-    ".css": "css",
-    ".xml": "xml",
-    ".java": "java",
-    ".rs": "rs",
-    ".go": "go",
-    ".cpp": "cpp",
-    ".c": "c",
-    ".h": "h",
-    ".hpp": "hpp",
-    ".cs": "cs",
-    ".swift": "swift",
-    ".kt": "kt",
-    ".rb": "rb",
-    ".php": "php",
-    ".sql": "sql",
-    ".dockerfile": "docker",
-    ".makefile": "make",
-}
 
 #: Names always skipped during the walk.
 _SKIPPED_NAMES = {"__pycache__"}
@@ -71,13 +31,15 @@ class FileTreeModel(ListModel):
         roles: File role mapping (inherited).
     """
 
+    ROLES = FileRole
+
     def __init__(self, parent: Any = None) -> None:
         """Initialise the file tree model.
 
         Args:
             parent: Optional Qt parent object.
         """
-        super().__init__(role_names(FileRole), parent)
+        super().__init__(parent)
         self._root: Path | None = None
         self._search: str = ""
         self._expanded: set[str] = set()
@@ -303,7 +265,7 @@ class FileTreeModel(ListModel):
             int(FileRole.NAME): name,
             int(FileRole.DEPTH): depth,
             int(FileRole.IS_FOLDER): False,
-            int(FileRole.ICON): _EXT_TO_LABEL.get(Path(name).suffix.lower(), FILE_ICON),
+            int(FileRole.ICON): icon_label(name),
         }
 
     # ------------------------------------------------------------------

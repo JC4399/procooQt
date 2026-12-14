@@ -18,14 +18,12 @@ Rectangle {
            : Theme.colors.surfaceBg
     radius: Theme.metrics.buttonRadius
 
-    Text {
+    MonoText {
         anchors.centerIn: parent
         text: control.glyph
         color: mouseArea.containsMouse && control.danger
                ? Theme.colors.buttonPrimaryFg
                : Theme.colors.textSecondary
-        font.family: Theme.fontMono
-        font.pointSize: Theme.metrics.fontSizeBase
     }
 
     MouseArea {

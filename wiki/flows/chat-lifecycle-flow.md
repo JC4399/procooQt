@@ -201,6 +201,6 @@ ends in `_save_layout`, which snapshots `{splits:[{chat_ids, active_chat_id}]}`
 for the active session and queues a **debounced, off-thread** write through
 `ChatStore.set_layout` (0.4 s quiet period, `asyncio.to_thread`). Rapid mutations
 collapse into one write of the latest layout and a drop/move never blocks the GUI
-on disk I/O. `ui.shutdown()` calls `session.flush_layout()` to persist any
+on disk I/O. `ui.shutdown_async()` calls `session.flush_layout()` to persist any
 still-pending layout synchronously before exit. On the next switch or app
 restart, `_reconcile_panels` restores it.

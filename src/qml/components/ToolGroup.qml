@@ -8,9 +8,7 @@ Rectangle {
     id: group
 
     property string toolName: ""
-    property string skillPath: ""
     property string skillDisplayName: ""
-    property string description: ""
     property string mode: "ask"
     property bool isGroupStart: false
 
@@ -37,14 +35,12 @@ Rectangle {
             border.width: 1
             radius: 0
 
-            Text {
+            MonoText {
                 anchors.left: parent.left
                 anchors.leftMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
                 text: group.skillDisplayName
                 color: Theme.colors.textSecondary
-                font.family: Theme.fontMono
-                font.pointSize: Theme.metrics.fontSizeBase
                 elide: Text.ElideRight
             }
         }
@@ -54,13 +50,11 @@ Rectangle {
             height: 24
             spacing: 2
 
-            Text {
+            MonoText {
                 Layout.fillWidth: true
                 leftPadding: 16
                 text: group.toolName
                 color: Theme.colors.textPrimary
-                font.family: Theme.fontMono
-                font.pointSize: Theme.metrics.fontSizeBase
                 elide: Text.ElideRight
                 maximumLineCount: 1
                 verticalAlignment: Text.AlignVCenter

@@ -71,7 +71,6 @@ COLOR_BUTTON_APPROVE_FG = COLOR_PAGE_BG
 # ------------------------------------------------------------------
 # Chat bubble colors
 # ------------------------------------------------------------------
-COLOR_BUBBLE_USER = COLOR_PAGE_BG
 COLOR_BUBBLE_USER_BORDER = COLOR_ACCENT_GREEN
 COLOR_BUBBLE_ASSISTANT = COLOR_PAGE_BG
 COLOR_BUBBLE_ASSISTANT_BORDER = COLOR_ACCENT_AMBER
@@ -110,7 +109,6 @@ COLOR_CHAT_FINISHED = COLOR_ACCENT_CYAN
 COLOR_CHAT_WAITING = COLOR_ACCENT_AMBER
 COLOR_CHAT_ERROR = COLOR_ACCENT_RED
 COLOR_CHAT_RUNNING = COLOR_ACCENT_GREEN
-COLOR_CHAT_FLASH = "#e6edf3"
 
 # ------------------------------------------------------------------
 # Content cards (thinking, tool call, tool result)
@@ -124,17 +122,12 @@ COLOR_TOOL_RESULT_BORDER = COLOR_ACCENT_MAGENTA
 COLOR_CARD_HEADER_DIVIDER = COLOR_BORDER_LIGHT
 
 # ------------------------------------------------------------------
-# Chip / badge colors (dark bg + colored text)
+#  Chip / badge colors (dark bg + colored text)
 # ------------------------------------------------------------------
-COLOR_CHIP_ACTIVATED_BG = "#1a2b4c"
-COLOR_CHIP_ACTIVATED_FG = "#79c0ff"
 COLOR_CHIP_TOOLS_BG = COLOR_ELEVATED_BG
 COLOR_CHIP_TOOLS_FG = COLOR_TEXT_SECONDARY
-COLOR_CHIP_ALLOW_BG = "#1a3b1a"
 COLOR_CHIP_ALLOW_FG = COLOR_ACCENT_GREEN
-COLOR_CHIP_ASK_BG = "#3b2e00"
 COLOR_CHIP_ASK_FG = COLOR_ACCENT_AMBER
-COLOR_CHIP_BLOCK_BG = "#3b1a1a"
 COLOR_CHIP_BLOCK_FG = COLOR_ACCENT_RED
 
 # Chip foreground variants for the compact config/token number readouts
@@ -154,8 +147,6 @@ COLOR_TOOL_MODE_ASK_BG = "#3b2e00"
 COLOR_TOOL_MODE_ASK_FG = COLOR_ACCENT_AMBER
 COLOR_TOOL_MODE_BLOCK_BG = "#3b1a1a"
 COLOR_TOOL_MODE_BLOCK_FG = COLOR_ACCENT_RED
-COLOR_TOOL_MODE_DEFAULT_BG = COLOR_ELEVATED_BG
-COLOR_TOOL_MODE_DEFAULT_FG = COLOR_TEXT_SECONDARY
 
 # ------------------------------------------------------------------
 # Automation / notification
@@ -178,14 +169,12 @@ COLOR_CONTENT_TAB_ACTIVE = COLOR_ACCENT_CYAN
 # Toast overlay
 # ------------------------------------------------------------------
 COLOR_TOAST_TEXT = COLOR_TEXT_PRIMARY
-COLOR_TOAST_SHADOW = COLOR_BORDER_STRONG
 
 # ------------------------------------------------------------------
 # Drag feedback
 # ------------------------------------------------------------------
 COLOR_DRAG_FEEDBACK_BG = COLOR_HOVER_BG
 COLOR_DRAG_FEEDBACK_BORDER = COLOR_ACCENT_CYAN
-COLOR_DRAG_ICON = COLOR_TEXT_SECONDARY
 
 # ------------------------------------------------------------------
 # Split-window drop indicator
@@ -213,7 +202,6 @@ COLOR_SELECTION_FG = COLOR_TEXT_PRIMARY
 INPUT_BORDER_COLOR = COLOR_BORDER_STRONG
 INPUT_FOCUSED_BORDER_COLOR = COLOR_ACCENT_CYAN
 INPUT_FILL_COLOR = COLOR_SURFACE_BG
-INPUT_CURSOR_COLOR = COLOR_TEXT_PRIMARY
 INPUT_TEXT_COLOR = COLOR_TEXT_PRIMARY
 
 # ------------------------------------------------------------------
@@ -237,26 +225,16 @@ TITLE_BAR_BUTTON_WIDTH = 46
 # ------------------------------------------------------------------
 BUTTON_RADIUS = 0
 CHAT_CONTAINER_RADIUS = 0
-APPROVAL_CONTAINER_RADIUS = 0
 CARD_RADIUS = 0
-CHIP_RADIUS = 0
 STATUS_DOT_RADIUS = 2
-DROP_ZONE_RADIUS = 0
 TOAST_RADIUS = 0
 MODE_BADGE_RADIUS = 0
-CONFIG_CHIP_RADIUS = 0
 CONTEXT_BANNER_RADIUS = 0
-
-ICON_SIZE_SMALL = 14
-ICON_SIZE_MEDIUM = 14
-ICON_SIZE_LARGE = 18
 
 # Font sizes are point sizes. ``FONT_SIZE_BASE`` is the single size used by all
 # non-markdown UI text; ``FONT_SIZE_MARKDOWN`` applies only to chat markdown bodies.
 # ``FONT_SIZE_LATEX`` is the point size LaTeX math is rasterised at; it is larger
 # than the body text because math glyphs read small at the body size.
-FONT_SIZE_GUTTER = 12
-FONT_SIZE_TREE = 12
 FONT_SIZE_BASE = 12
 FONT_SIZE_MARKDOWN = 12
 FONT_SIZE_LATEX = 14
@@ -266,16 +244,8 @@ FONT_SIZE_LATEX = 14
 LINE_HEIGHT_BODY = "125%"
 
 FONT_MONO = "Sarasa Fixed TC Nerd Font"
-FONT_SIZE_BODY = 12
-FONT_SIZE_LABEL_SMALL = 12
-FONT_SIZE_TITLE_SMALL = 16
-FONT_SIZE_TITLE_MEDIUM = 18
-FONT_SIZE_TITLE_LARGE = 24
 
-BUTTON_WIDTH_SMALL = 60
 BUTTON_WIDTH_MEDIUM = 120
-BUTTON_WIDTH_LARGE = 180
-BUTTON_WIDTH_SEGMENTED = BUTTON_WIDTH_MEDIUM * 2
 
 #: Distance (logical px) the chat list moves per mouse-wheel notch.
 WHEEL_SCROLL_STEP = 120
@@ -294,8 +264,6 @@ COLORS: dict[str, str] = {
     "accentGreen": COLOR_ACCENT_GREEN,
     "accentAmber": COLOR_ACCENT_AMBER,
     "accentRed": COLOR_ACCENT_RED,
-    "accentMagenta": COLOR_ACCENT_MAGENTA,
-    "accentBlue": COLOR_ACCENT_BLUE,
     "borderDefault": COLOR_BORDER_DEFAULT,
     "borderLight": COLOR_BORDER_LIGHT,
     "borderStrong": COLOR_BORDER_STRONG,
@@ -303,7 +271,6 @@ COLORS: dict[str, str] = {
     "buttonPrimaryFg": COLOR_BUTTON_PRIMARY_FG,
     "buttonApproveBg": COLOR_BUTTON_APPROVE_BG,
     "buttonApproveFg": COLOR_BUTTON_APPROVE_FG,
-    "bubbleUser": COLOR_BUBBLE_USER,
     "bubbleUserBorder": COLOR_BUBBLE_USER_BORDER,
     "bubbleAssistant": COLOR_BUBBLE_ASSISTANT,
     "bubbleAssistantBorder": COLOR_BUBBLE_ASSISTANT_BORDER,
@@ -317,12 +284,6 @@ COLORS: dict[str, str] = {
     "errorSnackbar": COLOR_ERROR_SNACKBAR,
     "warningSnackbar": COLOR_WARNING_SNACKBAR,
     "chatSelectedBg": COLOR_CHAT_SELECTED_BG,
-    "chatEmpty": COLOR_CHAT_EMPTY,
-    "chatFinished": COLOR_CHAT_FINISHED,
-    "chatWaiting": COLOR_CHAT_WAITING,
-    "chatError": COLOR_CHAT_ERROR,
-    "chatRunning": COLOR_CHAT_RUNNING,
-    "chatFlash": COLOR_CHAT_FLASH,
     "thinkingBg": COLOR_THINKING_BG,
     "thinkingBorder": COLOR_THINKING_BORDER,
     "toolCallBg": COLOR_TOOL_CALL_BG,
@@ -330,15 +291,10 @@ COLORS: dict[str, str] = {
     "toolResultBg": COLOR_TOOL_RESULT_BG,
     "toolResultBorder": COLOR_TOOL_RESULT_BORDER,
     "cardHeaderDivider": COLOR_CARD_HEADER_DIVIDER,
-    "chipActivatedBg": COLOR_CHIP_ACTIVATED_BG,
-    "chipActivatedFg": COLOR_CHIP_ACTIVATED_FG,
     "chipToolsBg": COLOR_CHIP_TOOLS_BG,
     "chipToolsFg": COLOR_CHIP_TOOLS_FG,
-    "chipAllowBg": COLOR_CHIP_ALLOW_BG,
     "chipAllowFg": COLOR_CHIP_ALLOW_FG,
-    "chipAskBg": COLOR_CHIP_ASK_BG,
     "chipAskFg": COLOR_CHIP_ASK_FG,
-    "chipBlockBg": COLOR_CHIP_BLOCK_BG,
     "chipBlockFg": COLOR_CHIP_BLOCK_FG,
     "chipActivatedFgMuted": COLOR_CHIP_ACTIVATED_FG_MUTED,
     "chipAllowFgMuted": COLOR_CHIP_ALLOW_FG_MUTED,
@@ -350,8 +306,6 @@ COLORS: dict[str, str] = {
     "toolModeAskFg": COLOR_TOOL_MODE_ASK_FG,
     "toolModeBlockBg": COLOR_TOOL_MODE_BLOCK_BG,
     "toolModeBlockFg": COLOR_TOOL_MODE_BLOCK_FG,
-    "toolModeDefaultBg": COLOR_TOOL_MODE_DEFAULT_BG,
-    "toolModeDefaultFg": COLOR_TOOL_MODE_DEFAULT_FG,
     "notificationLogBorder": COLOR_NOTIFICATION_LOG_BORDER,
     "notificationInfoBorder": COLOR_NOTIFICATION_INFO_BORDER,
     "notificationErrorBorder": COLOR_NOTIFICATION_ERROR_BORDER,
@@ -362,17 +316,14 @@ COLORS: dict[str, str] = {
     "badgeFg": COLOR_BADGE_FG,
     "contentTabActive": COLOR_CONTENT_TAB_ACTIVE,
     "toastText": COLOR_TOAST_TEXT,
-    "toastShadow": COLOR_TOAST_SHADOW,
     "dragFeedbackBg": COLOR_DRAG_FEEDBACK_BG,
     "dragFeedbackBorder": COLOR_DRAG_FEEDBACK_BORDER,
     "splitDropFill": COLOR_SPLIT_DROP_FILL,
     "splitDropBorder": COLOR_SPLIT_DROP_BORDER,
-    "dragIcon": COLOR_DRAG_ICON,
     "resizeHandle": COLOR_RESIZE_HANDLE,
     "inputBorder": INPUT_BORDER_COLOR,
     "inputFocusedBorder": INPUT_FOCUSED_BORDER_COLOR,
     "inputFill": INPUT_FILL_COLOR,
-    "inputCursor": INPUT_CURSOR_COLOR,
     "inputText": INPUT_TEXT_COLOR,
     "selectionBg": COLOR_SELECTION_BG,
     "selectionFg": COLOR_SELECTION_FG,
@@ -382,34 +333,17 @@ COLORS: dict[str, str] = {
 METRICS: dict[str, int] = {
     "buttonRadius": BUTTON_RADIUS,
     "chatContainerRadius": CHAT_CONTAINER_RADIUS,
-    "approvalContainerRadius": APPROVAL_CONTAINER_RADIUS,
     "cardRadius": CARD_RADIUS,
-    "chipRadius": CHIP_RADIUS,
     "statusDotRadius": STATUS_DOT_RADIUS,
-    "dropZoneRadius": DROP_ZONE_RADIUS,
     "toastRadius": TOAST_RADIUS,
     "modeBadgeRadius": MODE_BADGE_RADIUS,
-    "configChipRadius": CONFIG_CHIP_RADIUS,
     "contextBannerRadius": CONTEXT_BANNER_RADIUS,
     "controlIndicatorSize": CONTROL_INDICATOR_SIZE,
     "controlIndicatorRadius": CONTROL_INDICATOR_RADIUS,
     "controlDotSize": CONTROL_DOT_SIZE,
-    "iconSizeSmall": ICON_SIZE_SMALL,
-    "iconSizeMedium": ICON_SIZE_MEDIUM,
-    "iconSizeLarge": ICON_SIZE_LARGE,
-    "fontSizeGutter": FONT_SIZE_GUTTER,
-    "fontSizeTree": FONT_SIZE_TREE,
     "fontSizeBase": FONT_SIZE_BASE,
     "fontSizeMarkdown": FONT_SIZE_MARKDOWN,
-    "fontSizeBody": FONT_SIZE_BODY,
-    "fontSizeLabelSmall": FONT_SIZE_LABEL_SMALL,
-    "fontSizeTitleSmall": FONT_SIZE_TITLE_SMALL,
-    "fontSizeTitleMedium": FONT_SIZE_TITLE_MEDIUM,
-    "fontSizeTitleLarge": FONT_SIZE_TITLE_LARGE,
-    "buttonWidthSmall": BUTTON_WIDTH_SMALL,
     "buttonWidthMedium": BUTTON_WIDTH_MEDIUM,
-    "buttonWidthLarge": BUTTON_WIDTH_LARGE,
-    "buttonWidthSegmented": BUTTON_WIDTH_SEGMENTED,
     "wheelScrollStep": WHEEL_SCROLL_STEP,
     "titleBarHeight": TITLE_BAR_HEIGHT,
     "titleBarLogoSize": TITLE_BAR_LOGO_SIZE,

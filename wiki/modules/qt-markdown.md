@@ -37,7 +37,7 @@ reaches QML.
 - `math_inline` / `math_block` render rules — delegate to
   [`qt.latex.render_math_fragment`](qt-latex.md) and fall back to the literal
   source when an expression cannot be rasterised.
-- Helpers `_safe_href`, `_sanitize`, `_highlight_code`; the boundary helpers
+- Helpers `_safe_href` and `_highlight_code`; the boundary helpers
   `_is_fresh_block_line` / `_is_balanced_math_line`; and on the renderer,
   `_cell_open` / `_CELL_STYLE`.
 
@@ -48,7 +48,7 @@ reaches QML.
 1. Return `""` for empty input.
 2. `_parser().render(text)` — parse Markdown and render with
    `_TerminalRenderer`; fenced code blocks go through `_highlight_code`.
-3. `_sanitize(fragment)` — drop `<script>`/`<style>` blocks, `on*` attributes,
+3. Raw HTML never reaches the output: `html_block`/`html_inline` tokens are dropped and every other token is HTML-escaped, while
    and `javascript:` URLs.
 4. Return the sanitized fragment.
 
@@ -163,7 +163,7 @@ rendering through a real `QQuickView`:
 3. Return `highlight(...)` output, or `""` when no lexer is found (the renderer
    then falls back to plain escaped code).
 
-### `_sanitize` / `_safe_href`
+### `_safe_href`
 
 1. `_SCRIPT_STYLE_RE` removes `<script>…</script>` and `<style>…</style>`.
 2. `_EVENT_ATTR_RE` removes inline `on*="…"` handlers.
@@ -176,7 +176,6 @@ rendering through a real `QQuickView`:
 | Setting | Value | Effect |
 |---|---|---|
 | Preset | `"commonmark"` | Base CommonMark grammar |
-| `highlight` | `_highlight_code` | pygments hook for fenced code |
 | `renderer_cls` | `_TerminalRenderer` | Terminal-style token rendering |
 | `enable(["table", "strikethrough"])` | — | GFM tables and `~~strike~~` |
 | `dollarmath_plugin` | — | `$…$` inline / `$$…$$` display LaTeX math |
@@ -196,11 +195,10 @@ plugin, so math spans render as images rather than the plugin's literal
 
 | Signature | Inputs | Output | Flow | Raises / Side effects |
 |---|---|---|---|---|
-| `def render_markdown(text: str) -> str` | `text` — Markdown source | Sanitized HTML fragment | Empty check → `_parser().render` → `_sanitize` | None; pure |
+| `def render_markdown(text: str) -> str` | `text` — Markdown source | Sanitized HTML fragment | Empty check → `_parser().render` | None; pure |
 | `def _build_parser() -> MarkdownIt` | — | Configured parser | `MarkdownIt` → `enable(table, strikethrough)` → tasklists → footnotes | Expensive; cached per thread |
 | `def _parser() -> MarkdownIt` | — | Thread-local parser | Lazy build into `_PARSER_TLS` | None |
 | `class IncrementalMarkdown` | — | Streaming renderer | `render_parts` commits safe prefixes, renders only the tail | Caches committed source + HTML + scan cursor |
-| `def IncrementalMarkdown.render(text: str) -> str` | `text` — full growing source | Sanitized HTML fragment | Concatenate `render_parts` | Mutates committed prefix + scan state |
 | `def IncrementalMarkdown.render_parts(text: str) -> tuple[str, str]` | `text` — full growing source | `(prefix_html, tail_html)` | reset-on-rewrite → `_scan` → render segment + tail | Mutates committed prefix + scan state |
 | `def IncrementalMarkdown._scan(text: str) -> int` | `text` — full growing source | Commit offset or `0` | Walk only newly completed lines, tracking fence/blank state | Advances `_scan_pos`/`_fence`/`_prev_blank` |
 | `def IncrementalMarkdown.reset() -> None` | — | `None` | blank committed source/HTML and scan cursor | — |
@@ -209,7 +207,6 @@ plugin, so math spans render as images rather than the plugin's literal
 | `def math_inline(self, tokens, idx, options, env) -> str` | inline token | `qt.latex` `<img>` or literal `$…$` | `render_math_fragment(display=False)` | Rasterises on miss |
 | `def math_block(self, tokens, idx, options, env) -> str` | block token | centred `<div><img/>` or escaped `<pre>` | `render_math_fragment(display=True)` | Rasterises on miss |
 | `def _highlight_code(code: str, lang: str, _attrs: str) -> str` | `code` — raw code; `lang` — fence hint; `_attrs` — unused | Inline-styled HTML, or `""` to fall back | `get_lexer_by_name` → fallback `guess_lexer` → `highlight` | Catches `pygments.util.ClassNotFound` |
-| `def _sanitize(fragment: str) -> str` | `fragment` — rendered HTML | Sanitized HTML | Script/style → event attrs → `javascript:` URLs | None |
 | `def _safe_href(url: str) -> str` | `url` — raw link target | Safe URL or `""` | Regex scheme check | None |
 
 ### `_TerminalRenderer`

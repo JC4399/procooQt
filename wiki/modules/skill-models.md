@@ -11,6 +11,9 @@ skill discovery and loading.
 
 - `ValidationLevel` (StrEnum: `error` | `warning`).
 - `ValidationIssue`, `SkillInfo`, `SkillContent`, `ToolInfo` models.
+- `count_tool_modes(tools) -> tuple[int, int, int]` — the `(allow, ask, block)`
+  counts shared by the chat store index, the session controller, and the skill
+  controller.
 
 ## Model Reference
 
@@ -61,5 +64,4 @@ Metadata for a single tool script.
 |---|---|---|
 | `name` | `str` | filename without `.py` |
 | `skill_path` | `str` | parent skill relative path |
-| `description` | `str` | first line of `run()` docstring |
 | `filepath` | `str` | absolute path to the `.py` file |

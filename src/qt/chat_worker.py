@@ -13,7 +13,6 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import os
 from threading import Event as ThreadEvent, Lock, Thread
 import time
 from typing import TYPE_CHECKING, Any, cast
@@ -31,6 +30,7 @@ from .chat_render import (
 )
 from .context_banner import build_skill_update_sections
 from .markdown import render_markdown
+from .perf import PERF_LOG, perf_elapsed_ms, perf_start
 from .qt_roles import ChatRole
 
 if TYPE_CHECKING:
@@ -38,31 +38,6 @@ if TYPE_CHECKING:
     from ..chat.agent import Agent
 
 logger = logging.getLogger("procoo_qt")
-
-_PERF_LOG = os.environ.get("PROCOO_PERF_LOG", "").strip().lower() in {"1", "true", "yes"}
-
-
-def _perf_start() -> float | None:
-    """Return a monotonic timestamp for performance logging.
-
-    Returns:
-        ``time.perf_counter()`` when performance logging is enabled, otherwise
-        ``None``.
-    """
-    return time.perf_counter() if _PERF_LOG else None
-
-
-def _perf_elapsed_ms(started: float | None) -> float:
-    """Return elapsed milliseconds from a performance timestamp.
-
-    Args:
-        started: Timestamp from :func:`_perf_start`, or ``None`` when disabled.
-
-    Returns:
-        Elapsed milliseconds, or ``0.0`` when performance logging is disabled.
-    """
-    return 0.0 if started is None else (time.perf_counter() - started) * 1000.0
-
 
 #: Minimum seconds between in-place streaming body updates for one chat.
 _STREAM_UPDATE_INTERVAL = 0.08
@@ -115,13 +90,13 @@ class ChatWorker(QThread):
         self._banners: list[dict[str, Any]] = []
         self.visible = False
         self.is_busy = False
-        self.has_error = False
         self.true_input_tokens = 0
         self.true_output_cum = 0
         self._last_count = 0
         self._last_rendered = 0
         self._tool_results: list[dict[str, Any]] = []
         self._run_task: asyncio.Task[Any] | None = None
+        # Strong references: fire-and-forget loop tasks must not be collected.
         self._pump_task: asyncio.Task[Any] | None = None
         self._compact_task: asyncio.Task[Any] | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
@@ -234,14 +209,6 @@ class ChatWorker(QThread):
         """Trim to before a user message and re-run from it."""
         self._post(lambda: self._do_regenerate_from(msg_index, gen_id))
 
-    def append_message(self, message: dict) -> None:
-        """Append a raw message (editor context injection)."""
-        self._post(lambda: self.agent.messages.append(message))
-
-    def invalidate_cache(self) -> None:
-        """Drop cached rendered items and rebuild."""
-        self._post(self._do_invalidate)
-
     def set_visible(self, visible: bool) -> None:
         """Record whether the chat is shown; rebuild on becoming visible."""
         self._post(lambda: self._do_set_visible(visible))
@@ -249,18 +216,6 @@ class ChatWorker(QThread):
     def request_rebuild(self) -> None:
         """Emit a fresh full render plan."""
         self._post(self._emit_plan)
-
-    def request_prewarm_plan(self) -> None:
-        """Emit a full plan for pre-warming.
-
-        The plan is built on this chat's worker thread, so it never blocks the
-        GUI loop.
-        """
-        self._post(self._emit_plan)
-
-    def request_persist(self) -> None:
-        """Persist the chat to disk."""
-        self._post(self._do_persist)
 
     def stop(self) -> None:
         """Stop the loop and join the thread."""
@@ -278,7 +233,6 @@ class ChatWorker(QThread):
     def _do_start_turn(self, message: str, gen_id: int) -> None:
         self._commit_pending_banners()
         self.is_busy = True
-        self.has_error = False
         self._last_count = 0
         self._last_rendered = 0
         self.turn_started.emit(self.chat_id, gen_id)
@@ -357,11 +311,6 @@ class ChatWorker(QThread):
         self._last_rendered = 0
         self._emit_plan()
         self._do_start_turn(text, gen_id)
-
-    def _do_invalidate(self) -> None:
-        self.renderer.invalidate_cache()
-        self._last_rendered = 0
-        self._emit_plan()
 
     def _do_set_visible(self, visible: bool) -> None:
         if self.visible == visible:
@@ -465,7 +414,7 @@ class ChatWorker(QThread):
     def _handle_event(self, event: dict) -> None:
         """Port of the GUI event consume loop, run entirely on this thread."""
         etype = event.get("type", "")
-        started = _perf_start()
+        started = perf_start()
         try:
             if etype == "tool_call" and event.get("mode", "ask") == "ask":
                 self.approval_needed.emit(self.chat_id, event)
@@ -477,7 +426,6 @@ class ChatWorker(QThread):
                 self.true_output_cum = event.get("output_cumulative", 0)
                 self.token_usage.emit(self.chat_id, self.true_input_tokens, self.true_output_cum)
             elif etype == "error":
-                self.has_error = True
                 brief = event.get("brief", event.get("message", "Unknown error"))
                 self.error.emit(self.chat_id, brief, event.get("detail", ""))
                 return
@@ -491,12 +439,12 @@ class ChatWorker(QThread):
             if self.visible:
                 self._render_active(event, msg_count)
         finally:
-            if _PERF_LOG:
+            if PERF_LOG:
                 logger.info(
                     "[perf] worker.event chat=%s type=%s ms=%.2f",
                     self.chat_id,
                     etype,
-                    _perf_elapsed_ms(started),
+                    perf_elapsed_ms(started),
                 )
 
     def _render_active(self, event: dict, msg_count: int) -> None:
@@ -525,7 +473,7 @@ class ChatWorker(QThread):
         messages = self.agent.messages
         if not messages or messages[-1].get("role") != "assistant":
             return
-        started = _perf_start()
+        started = perf_start()
         emitted = False
         try:
             last_msg = messages[-1]
@@ -549,7 +497,6 @@ class ChatWorker(QThread):
             now = time.monotonic()
 
             if tool_calls_changed or tool_results_changed or streaming_tc_needs_rebuild:
-                state.last_rebuild_time = now
                 self._emit_plan()
                 self._track_rendered()
                 return
@@ -561,7 +508,6 @@ class ChatWorker(QThread):
                 content_text and not decision["response_done"] and state.response.item_index is None
             )
             if missing_pending:
-                state.last_rebuild_time = now
                 self._emit_plan()
                 self._track_rendered()
                 return
@@ -582,12 +528,12 @@ class ChatWorker(QThread):
                 emitted = True
             self._track_rendered()
         finally:
-            if _PERF_LOG:
+            if PERF_LOG:
                 logger.info(
                     "[perf] worker.live chat=%s emitted=%s ms=%.2f",
                     self.chat_id,
                     emitted,
-                    _perf_elapsed_ms(started),
+                    perf_elapsed_ms(started),
                 )
 
     def _track_rendered(self) -> None:
@@ -612,7 +558,7 @@ class ChatWorker(QThread):
         """Build and emit a full render plan for the current messages."""
         if self._loop is None:
             return
-        started = _perf_start()
+        started = perf_start()
         try:
             snapshot = build_context_snapshot(self.agent)
             plan: RenderPlan = self.renderer.build_plan(
@@ -620,11 +566,11 @@ class ChatWorker(QThread):
             )
             self.plan_ready.emit(self.chat_id, plan)
         finally:
-            if _PERF_LOG:
+            if PERF_LOG:
                 logger.info(
                     "[perf] worker.plan chat=%s ms=%.2f",
                     self.chat_id,
-                    _perf_elapsed_ms(started),
+                    perf_elapsed_ms(started),
                 )
 
     # ------------------------------------------------------------------

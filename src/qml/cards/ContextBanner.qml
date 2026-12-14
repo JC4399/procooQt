@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
+import "../components"
+
 // System context banner: a collapsible header plus structured sections. The
 // normal scheme is neutral; delta banners use the orange accent. Sections are
 // supplied as JSON (``sectionsJson``) from the ChatListModel role so QML stays
@@ -9,13 +11,7 @@ import QtQuick.Layouts
 Rectangle {
     id: banner
 
-    property string kind: ""
     property string title: ""
-    property string subtitle: ""
-    property string bodyHtml: ""
-    property string tokenText: ""
-    property string mode: ""
-    property bool isPending: false
     property string sectionsJson: ""
     property bool isDelta: false
     property bool bodyCollapsed: false
@@ -62,28 +58,22 @@ Rectangle {
                 anchors.rightMargin: 8
                 spacing: 6
 
-                Text {
+                MonoText {
                     text: banner.bodyCollapsed ? "\u25b8" : "\u25be"
                     color: Theme.colors.textSecondary
-                    font.family: Theme.fontMono
-                    font.pointSize: Theme.metrics.fontSizeBase
                 }
 
-                Text {
+                MonoText {
                     text: banner.title
                     color: Theme.colors.textPrimary
-                    font.family: Theme.fontMono
-                    font.pointSize: Theme.metrics.fontSizeBase
                     font.bold: true
                 }
 
                 Item { Layout.fillWidth: true }
 
-                Text {
+                MonoText {
                     text: qsTr("%1 section(s)").arg(banner.sections.length)
                     color: Theme.colors.textSecondary
-                    font.family: Theme.fontMono
-                    font.pointSize: Theme.metrics.fontSizeBase
                 }
             }
 
@@ -142,13 +132,11 @@ Rectangle {
                         width: body.width
                         spacing: 2
 
-                        Text {
+                        MonoText {
                             visible: modelData.header !== ""
                             width: parent.width
                             text: modelData.header
                             color: Theme.colors.textPrimary
-                            font.family: Theme.fontMono
-                            font.pointSize: Theme.metrics.fontSizeBase
                             font.bold: true
                             wrapMode: Text.Wrap
                         }
@@ -156,12 +144,10 @@ Rectangle {
                         Repeater {
                             model: modelData.content
 
-                            delegate: Text {
+                            delegate: MonoText {
                                 width: parent.width
                                 text: modelData
                                 color: Theme.colors.textSecondary
-                                font.family: Theme.fontMono
-                                font.pointSize: Theme.metrics.fontSizeBase
                                 wrapMode: Text.Wrap
                             }
                         }

@@ -2,8 +2,8 @@
 
 Owns the skill tree and tool-mode models: the right sidebar's activated checkboxes,
 per-tool allow/ask/block modes, preset load/save/delete, search filtering,
-the active-config chip bar, and the config-sync flow that pushes selections to the
-live chat. The chat worker owns the skill-update banner lifecycle.
+and the config-sync flow that pushes selections to the live chat. The chat worker
+owns the skill-update banner lifecycle.
 
 The skill watcher runs on a ``watchdog`` background thread. Its callback only emits
 :attr:`skill_files_changed`; the connected slot runs queued on the GUI thread and
@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Any, cast
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
 from ..chat.manager import chat_manager
+from ..skill.models import count_tool_modes
 from ..util.log.formatter import (
     format_preset_delete,
     format_preset_load,
@@ -31,31 +32,13 @@ from .chat_worker import get_worker
 from .error_handler import TOAST_ERROR, TOAST_INFO, TOAST_WARNING
 from .models.skill_tree_model import SkillTreeModel
 from .models.tool_mode_model import ToolModeModel
-from .theme import (
-    COLOR_CHIP_ACTIVATED_BG,
-    COLOR_CHIP_ACTIVATED_FG,
-    COLOR_CHIP_ALLOW_BG,
-    COLOR_CHIP_ALLOW_FG,
-    COLOR_CHIP_ASK_BG,
-    COLOR_CHIP_ASK_FG,
-    COLOR_CHIP_BLOCK_BG,
-    COLOR_CHIP_BLOCK_FG,
-)
+from .tasks import spawn
 
 if TYPE_CHECKING:
     from ..app import ProcooApp
-    from .chat_controller import ChatController
-    from .error_handler import ErrorNotifier
     from .session_controller import SessionController
 
 logger = logging.getLogger("procoo_qt")
-
-_CHIP_ACTIVATED = (COLOR_CHIP_ACTIVATED_BG, COLOR_CHIP_ACTIVATED_FG)
-_MODE_CHIP_COLORS: dict[str, tuple[str, str]] = {
-    "allow": (COLOR_CHIP_ALLOW_BG, COLOR_CHIP_ALLOW_FG),
-    "ask": (COLOR_CHIP_ASK_BG, COLOR_CHIP_ASK_FG),
-    "block": (COLOR_CHIP_BLOCK_BG, COLOR_CHIP_BLOCK_FG),
-}
 
 
 class SkillController(QObject):
@@ -64,7 +47,6 @@ class SkillController(QObject):
     skills_changed = Signal()
     tool_modes_changed = Signal()
     presets_changed = Signal()
-    config_changed = Signal()
     preset_name_changed = Signal()
     toast_requested = Signal(str, str)
     skill_files_changed = Signal()
@@ -78,7 +60,6 @@ class SkillController(QObject):
         _tool_model: ToolModeModel
         _tool_modes: dict[str, str]
         _preset_names: list[str]
-        _config_chips: list[dict[str, str]]
         _search_text: str
         _preset_name: str
         _loading_chat_config: bool
@@ -87,12 +68,7 @@ class SkillController(QObject):
         _tasks: set[asyncio.Task[Any]]
 
         # Attributes provided by other controllers (composition)
-        chat: ChatController
-        notifier: ErrorNotifier
         session: SessionController
-
-        # Cross-controller method stubs
-        def rebuild_chat_display(self, chat_id: str) -> None: ...
 
     # ------------------------------------------------------------------
     #  Setup
@@ -120,7 +96,6 @@ class SkillController(QObject):
         self._tool_model = ToolModeModel(self)
         self._tool_modes = self.app.skill_manager.default_tool_modes()
         self._preset_names = []
-        self._config_chips = []
         self._search_text = ""
         self._preset_name = ""
         self._loading_chat_config = False
@@ -128,7 +103,6 @@ class SkillController(QObject):
         self.skill_files_changed.connect(self._handle_skill_files_changed)
         self._refresh_presets(emit=False)
         self._rebuild_skill_sidebar()
-        self._update_config_chips()
 
     # ------------------------------------------------------------------
     #  Properties
@@ -161,24 +135,6 @@ class SkillController(QObject):
         """
         return self._preset_names
 
-    @Property(list, notify=config_changed)
-    def configChips(self) -> list[dict[str, str]]:  # noqa: N802
-        """Return the active-config chip list.
-
-        Returns:
-            List of ``{"label", "bg", "fg"}`` chip dicts for the active chat.
-        """
-        return self._config_chips
-
-    @Property(str, notify=skills_changed)
-    def searchText(self) -> str:  # noqa: N802
-        """Return the current skill search term.
-
-        Returns:
-            The active search filter, or an empty string.
-        """
-        return self._search_text
-
     @Property(str, notify=preset_name_changed)
     def presetName(self) -> str:  # noqa: N802
         """Return the preset name typed into the save field.
@@ -205,6 +161,10 @@ class SkillController(QObject):
         if chat_id:
             self._handle_chat_activated(chat_id)
 
+    def stop(self) -> None:
+        """Stop watching the skills directory (application shutdown)."""
+        self.app.skill_manager.stop_watching()
+
     # ------------------------------------------------------------------
     #  Slot: Chat activated
     # ------------------------------------------------------------------
@@ -228,7 +188,6 @@ class SkillController(QObject):
             finally:
                 self._loading_chat_config = False
             self._refresh_tool_model()
-            self._update_config_chips()
             return
         self._load_config_into_sidebar(chat_id)
 
@@ -354,7 +313,6 @@ class SkillController(QObject):
             finally:
                 self._loading_chat_config = False
             self._refresh_tool_model()
-            self._update_config_chips()
             self.toast_requested.emit("Preset selections cleared.", TOAST_INFO)
             return
 
@@ -381,7 +339,6 @@ class SkillController(QObject):
         finally:
             self._loading_chat_config = False
         self._refresh_tool_model()
-        self._update_config_chips()
         self._schedule_sync()
         self.toast_requested.emit(f"Preset '{name}' loaded.", TOAST_INFO)
 
@@ -464,23 +421,7 @@ class SkillController(QObject):
         Args:
             coro: The coroutine to schedule on the running event loop.
         """
-        task = asyncio.ensure_future(coro)
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
-        task.add_done_callback(self._log_task_failure)
-
-    @staticmethod
-    def _log_task_failure(task: asyncio.Task[Any]) -> None:
-        """Log an unexpected background task failure.
-
-        Args:
-            task: The completed task.
-        """
-        if task.cancelled():
-            return
-        error = task.exception()
-        if error is not None:
-            logger.error("Skill background task failed: %s", error)
+        spawn(self._tasks, coro, label="Skill")
 
     async def _sync_config_to_chat(self, generation: int) -> None:
         """Synchronise sidebar selections to the active chat.
@@ -502,7 +443,6 @@ class SkillController(QObject):
             return
         config = self._collect_sidebar_config()
         self._persist_config(chat_id, config)
-        self._update_config_chips()
         self._publish_config_summary(chat_id, config)
         await self._apply_live_config(chat_id, config, generation)
 
@@ -599,7 +539,6 @@ class SkillController(QObject):
         finally:
             self._loading_chat_config = False
         self._refresh_tool_model()
-        self._update_config_chips()
         self._publish_config_summary(chat_id, config)
 
     def _publish_config_summary(self, chat_id: str, config: dict[str, Any]) -> None:
@@ -614,9 +553,7 @@ class SkillController(QObject):
         tools = config.get("tools", {}) or {}
         state = self.session.state(chat_id)
         state.activated_count = len(config.get("activated", []) or [])
-        state.allow_count = sum(1 for mode in tools.values() if mode == "allow")
-        state.ask_count = sum(1 for mode in tools.values() if mode == "ask")
-        state.block_count = sum(1 for mode in tools.values() if mode == "block")
+        state.allow_count, state.ask_count, state.block_count = count_tool_modes(tools)
         self.session.refresh_chat_panels(chat_id)
 
     def _rebuild_skill_sidebar(self) -> None:
@@ -659,77 +596,6 @@ class SkillController(QObject):
         self._preset_names = self.app.preset_store.list_presets()
         if emit:
             self.presets_changed.emit()
-
-    # ------------------------------------------------------------------
-    #  State: active config chips
-    # ------------------------------------------------------------------
-
-    def _update_config_chips(self) -> None:
-        """Rebuild the active-config chip list from current selections."""
-        config = self._collect_sidebar_config()
-        activated = config["activated"]
-        tools = config["tools"]
-        chips: list[dict[str, str]] = [
-            self._summary_chip(
-                "Activated", len(activated), COLOR_CHIP_ACTIVATED_BG, COLOR_CHIP_ACTIVATED_FG
-            ),
-            self._summary_chip(
-                "Allow",
-                sum(1 for mode in tools.values() if mode == "allow"),
-                COLOR_CHIP_ALLOW_BG,
-                COLOR_CHIP_ALLOW_FG,
-            ),
-            self._summary_chip(
-                "Ask",
-                sum(1 for mode in tools.values() if mode == "ask"),
-                COLOR_CHIP_ASK_BG,
-                COLOR_CHIP_ASK_FG,
-            ),
-            self._summary_chip(
-                "Block",
-                sum(1 for mode in tools.values() if mode == "block"),
-                COLOR_CHIP_BLOCK_BG,
-                COLOR_CHIP_BLOCK_FG,
-            ),
-        ]
-        for path in activated:
-            chips.append(
-                self._chip(self.app.skill_manager.path_to_display_name(path), *_CHIP_ACTIVATED)
-            )
-        for tool_name, mode in tools.items():
-            bg, fg = _MODE_CHIP_COLORS.get(mode, _MODE_CHIP_COLORS["ask"])
-            chips.append(self._chip(f"{tool_name} ({mode})", bg, fg))
-        self._config_chips = chips
-        self.config_changed.emit()
-
-    @staticmethod
-    def _summary_chip(label: str, count: int, bg: str, fg: str) -> dict[str, str]:
-        """Build a summary chip such as ``"Activated: 3"``.
-
-        Args:
-            label: The chip label prefix.
-            count: The chip count.
-            bg: Background colour.
-            fg: Foreground colour.
-
-        Returns:
-            A ``{"label", "bg", "fg"}`` chip dict.
-        """
-        return SkillController._chip(f"{label}: {count}", bg, fg)
-
-    @staticmethod
-    def _chip(label: str, bg: str, fg: str) -> dict[str, str]:
-        """Build a config chip dict.
-
-        Args:
-            label: The chip text.
-            bg: Background colour.
-            fg: Foreground colour.
-
-        Returns:
-            A ``{"label", "bg", "fg"}`` chip dict.
-        """
-        return {"label": label, "bg": bg, "fg": fg}
 
     # ------------------------------------------------------------------
     #  Watcher

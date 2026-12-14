@@ -10,8 +10,8 @@ singleton `chat_manager` is shared across the app.
 ## Deliverables
 
 - `chat_manager` singleton.
-- `create_chat`, `get_chat`, `update_chat_config`, `remove_chat`,
-  `cleanup_idle_chats`.
+- `create_chat`, `get_chat`, `remove_chat`.
+  
 
 ## Function Reference
 
@@ -38,7 +38,6 @@ singleton `chat_manager` is shared across the app.
 | Signature | `def get_chat(self, chat_id: str) -> Agent \| None` |
 | Output | live chat or `None`. |
 
-### `update_chat_config`
 
 | | |
 |---|---|
@@ -52,7 +51,6 @@ singleton `chat_manager` is shared across the app.
 | Signature | `def remove_chat(self, chat_id: str) -> None` |
 | Output | `None` (safe if missing). |
 
-### `cleanup_idle_chats`
 
 | | |
 |---|---|

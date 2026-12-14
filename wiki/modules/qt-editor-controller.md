@@ -26,7 +26,7 @@ through the conflict slots. File reads and writes are offloaded with
 - Visibility-gated watcher reconciliation (`_refresh_from_watcher`,
   `_reload_open_file_if_changed`) plus the `file_conflict` prompt contract.
 - `attachHighlighter` bridge to `src/qt/highlighter.py`.
-- `detect_language` + the `_EXT_TO_LANGUAGE` extension map.
+- `detect_language` (from [`qt-file-types`](qt-file-types.md)).
 - `src/qml/windows/EditorWindow.qml` + `src/qml/panels/EditorPanel.qml` (file tree
   left of the code pane, chat pane right, themed conflict dialog).
 
@@ -45,7 +45,7 @@ through the conflict slots. File reads and writes are offloaded with
 |---|---|---|---|
 | `file_model` | `QObject` | `file_tree_changed` | Flattened file tree for `EditorPanel.qml`. |
 | `currentFile` | `str` | `current_file_changed` | Path of the open file, or `""`. |
-| `currentText` | `str` | `current_file_changed` | Last loaded/saved buffer (writable). |
+| `currentText` | `str` | `current_file_changed` | Last loaded/saved buffer (read-only). |
 | `editing` | `bool` | `edit_mode_changed` | Whether the buffer is editable. |
 | `language` | `str` | `current_file_changed` | Active highlighter language. |
 
@@ -172,7 +172,7 @@ font, `fontSizeBase` = 12, square surfaces) whose buttons call
 
 | Signature | Inputs | Output | Flow | Raises / Side effects |
 |---|---|---|---|---|
-| `detect_language(filepath: str) -> str` | `filepath` | language name or `"plain"` | `_EXT_TO_LANGUAGE.get(Path(filepath).suffix.lower(), "plain")` | None |
+| `detect_language(filepath: str) -> str` | `filepath` | language name or `"plain"` | `file_types.detect_language(filepath)` | None |
 
 ### Setup and properties
 
@@ -181,7 +181,6 @@ font, `fontSizeBase` = 12, square surfaces) whose buttons call
 | `__init__(app: ProcooApp, parent: QObject \| None = None) -> None` | `app`; `parent` | `None` | `super().__init__(parent)`; stores `app` | None |
 | `build(self) -> None` | — | `None` | Create model + state; `_refresh_file_tree` | Emits `file_tree_changed` |
 | `start(self) -> None` | — | `None` | `_refresh_file_tree` | Emits `file_tree_changed` |
-| `currentText.setter(value: str) -> None` | `value` | `None` | Store buffer; emit | Emits `current_file_changed` |
 | `isFolderExpanded(path: str) -> bool` | `path` | expansion flag | `_file_model.is_folder_expanded` (QML delegate helper) | None |
 
 ### Slots: file tree
@@ -254,7 +253,7 @@ font, `fontSizeBase` = 12, square surfaces) whose buttons call
 
 ## Extension mappings
 
-- **Language** (`_EXT_TO_LANGUAGE`, used by `detect_language` and the
+- **Language** (`EXTENSION_MAP` in [`qt-file-types`](qt-file-types.md), used by `detect_language` and the
   `CodeHighlighter`): `.py`/`.pyi` → `python`, `.md` → `markdown`, `.json` →
   `json`, `.yaml`/`.yml` → `yaml`, `.sh`/`.bash` → `bash`, `.js`/`.jsx`/`.ts`/
   `.tsx` → `javascript`, `.html`/`.xml` → `html`, `.css` → `css`, `.sql` → `sql`.

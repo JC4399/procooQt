@@ -20,9 +20,9 @@ and [automation-server](automation-server.md).
   `scheduled_automations()`.
 - State: `is_enabled`, `set_enabled`, `record_run` persisted to
   `storage/automations.json` (atomic writes; missing entries default to enabled).
-- `start_watching` / `stop_watching` — debounced `watchdog` watcher (callback
+- `start_watching` / `stop_watching` — thin wrappers over
+  [`util-watch`](util-watch.md) `DebouncedDirWatcher` (callback
   runs on the watchdog thread; the caller marshals to the UI thread).
-- `get_validation_issues()` — errors/warnings collected during discovery.
 - Models: `ActivationType`, `AutomationResultKind`, `AutomationInfo`,
   `AutomationResult`.
 
@@ -98,7 +98,6 @@ a Qt signal (the [automation controller](qt-automation-controller.md) does this)
 | `get_automation` | `(path: str) -> AutomationInfo \| None` | lookup by relative path |
 | `get_event_automations` | `(event: str) -> list[AutomationInfo]` | event matches (case-insensitive) |
 | `scheduled_automations` | `() -> list[AutomationInfo]` | all scheduled automations |
-| `get_validation_issues` | `() -> list[ValidationIssue]` | collected issues |
 | `is_enabled` | `(path: str) -> bool` | enabled state (default `True`) |
 | `set_enabled` | `(path: str, enabled: bool) -> None` | persist + update model |
 | `record_run` | `(path: str, timestamp: str) -> None` | persist last-run |
@@ -122,7 +121,7 @@ a Qt signal (the [automation controller](qt-automation-controller.md) does this)
 | `_load_window_dates` | `(metadata, source) -> tuple[str, str]` | normalise `start_date`/`end_date`, warn on malformed |
 | `_load_state` / `_save_state` | `() -> dict` / `() -> None` | read/write `automations.json` |
 | `_string_list` | `(value) -> list[str]` | coerce frontmatter list |
-| `_add_issue` / `_print_validation` | `(...) -> None` | collect/log validation |
+| `_add_issue` / `_print_validation` | `(...) -> None` | collect issues; log via `log_validation_report` ([`util-log`](util-log.md)) |
 | `_schedule_refresh` / `_on_watcher_debounced` | t=0.5s | debounce plumbing |
 
 ### Models

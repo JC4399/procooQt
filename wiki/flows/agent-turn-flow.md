@@ -43,7 +43,7 @@ _start_turn
   │◄── plan_ready / stream_updated / token_usage / ──────┘
   │    approval_needed / turn_finished
   ▼
-ChatController apply slots → ChatListModel.diff_update / update_item
+ChatController apply slots → ChatListModel.merge_items / update_item
   │
 _on_turn_finished → clear busy, refresh; (worker) _finalize persists the chat
 ```
@@ -67,7 +67,7 @@ _on_turn_finished → clear busy, refresh; (worker) _finalize persists the chat
 
 The worker owns `RenderState` (item cache + incremental Markdown renderers). A
 full rebuild produces a content-hash-keyed `RenderPlan` applied with
-`diff_update`; content-only streaming emits row updates applied with
+`merge_items`; content-only streaming emits row updates applied with
 `update_item`. The GUI never renders — see [`chat-render`](../modules/chat-render.md).
 
 ## Live streaming bodies
@@ -88,7 +88,7 @@ is guaranteed at finalize, not by the stream:
 - `_flush_final_body` writes the whole final text into `BODY_HTML` (tail cleared)
   for the pending thinking/response rows, before per-turn state is reset.
 - `_emit_plan` then emits the finalized plan unconditionally (even when the chat
-  is not visible), so `diff_update` replaces the `:pending` row with the full
+  is not visible), so `merge_items` replaces the `:pending` row with the full
   finalized body.
 - `_finalize` guards the flush, plan, and persist steps independently, and
   `_run_turn` emits `turn_finished` in a `finally`, so a rendering error can

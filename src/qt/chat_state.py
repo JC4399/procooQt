@@ -53,3 +53,20 @@ class ChatState:
         """Reset per-turn GUI state."""
         self.pending_tool_info = None
         self.approval_text = ""
+
+
+def restore_token_counts(state: ChatState, stored: dict) -> None:
+    """Copy persisted true token counts onto *state* when it has none yet.
+
+    A live worker owns the authoritative counters, so a state that already
+    carries values (or a chat with no stored counters) is left untouched.
+
+    Args:
+        state: The GUI state to fill in.
+        stored: A stored chat dict or chat summary carrying ``true_input_tokens``
+            and ``true_output_cum``.
+    """
+    if state.true_input_tokens or state.true_output_cum:
+        return
+    state.true_input_tokens = int(stored.get("true_input_tokens", 0) or 0)
+    state.true_output_cum = int(stored.get("true_output_cum", 0) or 0)

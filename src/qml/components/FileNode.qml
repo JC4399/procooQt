@@ -36,29 +36,23 @@ Rectangle {
         anchors.rightMargin: 6
         spacing: 4
 
-        Text {
+        MonoText {
             visible: node.isFolder
             text: node.expanded ? "\u25be" : "\u25b8"
             color: Theme.colors.textSecondary
-            font.family: Theme.fontMono
-            font.pointSize: Theme.metrics.fontSizeBase
         }
 
-        Text {
+        MonoText {
             Layout.preferredWidth: 30
             text: node.icon
             color: node.isFolder ? Theme.colors.accentCyan : Theme.colors.textSecondary
-            font.family: Theme.fontMono
-            font.pointSize: Theme.metrics.fontSizeBase
             elide: Text.ElideRight
         }
 
-        Text {
+        MonoText {
             Layout.fillWidth: true
             text: node.name
             color: node.selected ? Theme.colors.accentCyan : Theme.colors.textPrimary
-            font.family: Theme.fontMono
-            font.pointSize: Theme.metrics.fontSizeBase
             elide: Text.ElideRight
             maximumLineCount: 1
         }

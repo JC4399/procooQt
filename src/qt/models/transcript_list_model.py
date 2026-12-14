@@ -8,12 +8,10 @@ removing, or moving an id does not destroy the delegates of the ids that remain.
 
 from __future__ import annotations
 
-from typing import Any
-
 from PySide6.QtCore import QModelIndex
 
 from ..models.base import ListModel
-from ..qt_roles import TranscriptRole, role_names
+from ..qt_roles import TranscriptRole
 
 
 class TranscriptListModel(ListModel):
@@ -23,13 +21,7 @@ class TranscriptListModel(ListModel):
         roles: Transcript role mapping (inherited).
     """
 
-    def __init__(self, parent: Any = None) -> None:
-        """Initialise the transcript list model.
-
-        Args:
-            parent: Optional Qt parent object.
-        """
-        super().__init__(role_names(TranscriptRole), parent)
+    ROLES = TranscriptRole
 
     # ------------------------------------------------------------------
     #  Builder

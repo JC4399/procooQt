@@ -16,12 +16,15 @@ from PySide6.QtCore import Property, QObject, Signal, Slot
 
 from ..chat.manager import chat_manager
 from ..chat.store import DEFAULT_SESSION_NAME
+from ..skill.models import count_tool_modes
 from ..util.error.types import ChatError
 from .chat_panel_model import ChatPanelModel
-from .chat_state import ChatState
+from .chat_render import build_context_snapshot
+from .chat_state import ChatState, restore_token_counts
 from .chat_worker import get_worker, remove_worker
 from .error_handler import TOAST_ERROR, TOAST_WARNING
 from .models.session_menu_model import SessionMenuModel
+from .tasks import spawn
 from .theme import (
     COLOR_CHAT_EMPTY,
     COLOR_CHAT_ERROR,
@@ -84,14 +87,11 @@ class SessionController(QObject):
     """Session group, chat creation/switching/deletion, and persistence controller."""
 
     sessions_changed = Signal()
-    tabs_changed = Signal()
     panels_changed = Signal()
     active_chat_changed = Signal(str)
     active_session_name_changed = Signal()
     chat_switch_started = Signal(str)
     toast_requested = Signal(str, str)
-    new_session_requested = Signal()
-    models_changed = Signal()
 
     if TYPE_CHECKING:
         app: ProcooApp
@@ -113,8 +113,6 @@ class SessionController(QObject):
         active_session_name: str | None
         chat_ids: list[str]
 
-        def _get_or_create_state(self, chat_id: str) -> ChatState: ...
-        def _save_current_chat_for(self, chat_id: str) -> None: ...
         def _open_chat(self, chat_id: str) -> None: ...
 
     # ------------------------------------------------------------------
@@ -145,9 +143,9 @@ class SessionController(QObject):
         self._chats_by_session = {}
         self._enriched = {}
         self._panels = [self._new_panel(0)]
-        self._panel_models = [ChatPanelModel(slot, self) for slot in range(MAX_PANELS)]
-        for panel_model in self._panel_models:
-            panel_model.set_model_provider(self.chat.model_for)
+        self._panel_models = [
+            ChatPanelModel(slot, self.chat.model_for, self) for slot in range(MAX_PANELS)
+        ]
         self._transcript_lru = OrderedDict()
         self._prewarm_generation = 0
         self._switching_session = False
@@ -242,9 +240,11 @@ class SessionController(QObject):
         """
         return self.active_session_name or ""
 
-    @Property(list, notify=models_changed)
+    @Property(list, constant=True)
     def modelNames(self) -> list[str]:  # noqa: N802
         """Return the configured LLM model names.
+
+        The list comes from ``config.yaml`` and never changes at runtime.
 
         Returns:
             The model names exposed to QML as ``session.modelNames``.
@@ -267,17 +267,6 @@ class SessionController(QObject):
         if chat_id not in self._states:
             self._states[chat_id] = ChatState(chat_id)
         return self._states[chat_id]
-
-    def _get_or_create_state(self, chat_id: str) -> ChatState:
-        """Return the state for a chat, creating it on demand.
-
-        Args:
-            chat_id: The chat id.
-
-        Returns:
-            The chat's UI state.
-        """
-        return self.state(chat_id)
 
     # ------------------------------------------------------------------
     #  Slot: Start
@@ -702,15 +691,6 @@ class SessionController(QObject):
         self._delete_chat_by_id(chat_id)
 
     # ------------------------------------------------------------------
-    #  Slot: New session
-    # ------------------------------------------------------------------
-
-    @Slot()
-    def _handle_new_session(self) -> None:
-        """Request that QML open the new-session dialog."""
-        self.new_session_requested.emit()
-
-    # ------------------------------------------------------------------
     #  Slot: Create session
     # ------------------------------------------------------------------
 
@@ -948,13 +928,8 @@ class SessionController(QObject):
             if state is None:
                 state = ChatState(chat["id"])
                 self._states[chat["id"]] = state
-            if (
-                state.true_input_tokens == 0
-                and state.true_output_cum == 0
-                and chat_manager.get_chat(chat["id"]) is None
-            ):
-                state.true_input_tokens = int(chat.get("true_input_tokens", 0) or 0)
-                state.true_output_cum = int(chat.get("true_output_cum", 0) or 0)
+            if chat_manager.get_chat(chat["id"]) is None:
+                restore_token_counts(state, chat)
             state.activated_count = chat.get("activated_count", 0)
             state.allow_count = chat.get("allow_count", 0)
             state.ask_count = chat.get("ask_count", 0)
@@ -1028,67 +1003,33 @@ class SessionController(QObject):
             slot = panel["slot"]
             used.add(slot)
             active = panel["active_chat_id"]
-            model = self.chat.model_for(active) if active else None
             tabs = [self._enriched[cid] for cid in panel["chat_ids"] if cid in self._enriched]
             if active:
                 visible.add(active)
             panel_model = self._panel_models[slot]
-            panel_model.set_panel(active, model, tabs, active, self._states)
+            panel_model.set_panel(active, tabs, active, self._states)
             panel_model.set_transcripts(self._panel_transcript_ids(panel))
-            panel_model.set_runtime(*self._panel_runtime(active))
+            panel_model.set_runtime(*self._panel_state(active))
         for slot in range(MAX_PANELS):
             if slot in used:
                 continue
             panel_model = self._panel_models[slot]
-            panel_model.set_panel("", None, [], None, self._states)
+            panel_model.set_panel("", [], None, self._states)
             panel_model.set_transcripts([])
-            panel_model.set_runtime(*self._panel_runtime(""))
+            panel_model.set_runtime(*self._panel_state(""))
         self.chat.set_visible_chats(visible)
         self.panels_changed.emit()
-        self.tabs_changed.emit()
 
-    def _panel_runtime(
-        self, chat_id: str
-    ) -> tuple[bool, bool, str, int, int, bool, int, int, int, int, str]:
-        """Return the runtime display tuple for a chat.
+    def _panel_state(self, chat_id: str) -> tuple[ChatState | None, str]:
+        """Return the state and default model a panel should display for a chat.
 
         Args:
-            chat_id: The chat id.
+            chat_id: The chat id, or an empty string for an empty panel.
 
         Returns:
-            ``(busy, approval_visible, approval_text, input_tokens, output_tokens,
-            loading, activated_count, allow_count, ask_count, block_count,
-            model_name)``.
+            ``(state, default_model)`` for :meth:`ChatPanelModel.set_runtime`.
         """
-        if not chat_id:
-            return (False, False, "", 0, 0, False, 0, 0, 0, 0, "")
-        state = self._states.get(chat_id)
-        busy = bool(state and state.is_busy)
-        approval_visible = bool(state and state.pending_tool_info)
-        approval_text = state.approval_text if state else ""
-        loading = bool(state and state.is_loading)
-        input_tokens = state.true_input_tokens if state else 0
-        output_tokens = state.true_output_cum if state else 0
-        activated_count = state.activated_count if state else 0
-        allow_count = state.allow_count if state else 0
-        ask_count = state.ask_count if state else 0
-        block_count = state.block_count if state else 0
-        model_name = (
-            state.model_name if state and state.model_name else self.app.config.llm_model_name
-        )
-        return (
-            busy,
-            approval_visible,
-            approval_text,
-            input_tokens,
-            output_tokens,
-            loading,
-            activated_count,
-            allow_count,
-            ask_count,
-            block_count,
-            model_name,
-        )
+        return self._states.get(chat_id) if chat_id else None, self.app.config.llm_model_name
 
     def _save_layout(self) -> None:
         """Queue a debounced, off-thread persist of the active session's layout.
@@ -1161,26 +1102,7 @@ class SessionController(QObject):
             if chat_id in panel["chat_ids"]:
                 panel_model.update_tab(chat_id, status, blinking)
             if panel["active_chat_id"] == chat_id:
-                panel_model.set_runtime(*self._panel_runtime(chat_id))
-
-    @Slot(str)
-    def refresh_chat_tokens(self, chat_id: str) -> None:
-        """Push a chat's token counts to the panel currently showing it.
-
-        Called on every ``token_usage`` event so the token bar updates live
-        during a turn, without rebuilding the full runtime state.
-
-        Args:
-            chat_id: The chat whose token counts changed.
-        """
-        if not chat_id:
-            return
-        state = self._states.get(chat_id)
-        input_tokens = state.true_input_tokens if state else 0
-        output_tokens = state.true_output_cum if state else 0
-        for panel in self._panels:
-            if panel["active_chat_id"] == chat_id:
-                self._panel_models[panel["slot"]].set_tokens(input_tokens, output_tokens)
+                panel_model.set_runtime(*self._panel_state(chat_id))
 
     def _open_chat(self, chat_id: str) -> None:
         """Activate and hydrate a chat, then rebuild its display.
@@ -1238,11 +1160,12 @@ class SessionController(QObject):
                 "block_count": int(stored.get("block_count", 0) or 0),
             }
         else:
+            allow, ask, block = count_tool_modes(tools)
             counts = {
                 "activated_count": len(skills.get("activated", []) or []),
-                "allow_count": sum(1 for mode in tools.values() if mode == "allow"),
-                "ask_count": sum(1 for mode in tools.values() if mode == "ask"),
-                "block_count": sum(1 for mode in tools.values() if mode == "block"),
+                "allow_count": allow,
+                "ask_count": ask,
+                "block_count": block,
             }
         return {
             "id": chat_id,
@@ -1347,29 +1270,6 @@ class SessionController(QObject):
         return ChatStatus.FINISHED if has_messages else ChatStatus.EMPTY
 
     # ------------------------------------------------------------------
-    #  Context snapshot
-    # ------------------------------------------------------------------
-
-    @staticmethod
-    def _build_context_snapshot(session: Any) -> dict[str, Any]:
-        """Build a context snapshot dict from a live chat object.
-
-        Args:
-            session: The live chat object from ``chat_manager``.
-
-        Returns:
-            A dict with system_prompt, pending_additions, activated_skills, tools,
-            and tool_config.
-        """
-        return {
-            "system_prompt": session.sys_prompt,
-            "pending_additions": session._pending_sys_message,
-            "activated_skills": session.activated_skills,
-            "tools": session._tools,
-            "tool_config": session._tool_config,
-        }
-
-    # ------------------------------------------------------------------
     #  Persistence
     # ------------------------------------------------------------------
 
@@ -1406,54 +1306,6 @@ class SessionController(QObject):
                 "true_output_cum": 0,
             },
         )
-
-    def _chat_save_snapshot(
-        self, chat_id: str
-    ) -> tuple[list[dict[str, Any]], dict[str, Any]] | None:
-        """Capture a live chat's messages and context on the GUI thread.
-
-        Args:
-            chat_id: The chat id to snapshot.
-
-        Returns:
-            ``(messages, context_snapshot)``, or ``None`` when no live chat
-            exists for the id.
-        """
-        chat = chat_manager.get_chat(chat_id)
-        if chat is None:
-            return None
-        return list(chat.messages), self._build_context_snapshot(chat)
-
-    def _save_current_chat_for(
-        self,
-        chat_id: str,
-        snapshot: tuple[list[dict[str, Any]], dict[str, Any]] | None = None,
-    ) -> None:
-        """Persist live in-memory messages and context for a chat.
-
-        Args:
-            chat_id: The chat id to persist.
-            snapshot: Optional ``(messages, context_snapshot)`` captured on the
-                GUI thread. Passed when this runs on a worker thread so a message
-                list being appended to concurrently is not serialized mid-mutation.
-        """
-        if not chat_id:
-            return
-        if snapshot is None:
-            snapshot = self._chat_save_snapshot(chat_id)
-            if snapshot is None:
-                return
-        messages, context_snapshot = snapshot
-        stored = self.app.chat_store.load_chat(chat_id)
-        if stored:
-            stored["messages"] = messages
-            stored["message_count"] = len(messages)
-            stored["context_snapshot"] = context_snapshot
-            state = self._states.get(chat_id)
-            if state is not None:
-                stored["true_input_tokens"] = state.true_input_tokens
-                stored["true_output_cum"] = state.true_output_cum
-            self.app.chat_store.save_chat(chat_id, stored)
 
     def _generate_unique_chat_id(self) -> str:
         """Return a timestamp-based chat id that is not already in use.
@@ -1517,11 +1369,10 @@ class SessionController(QObject):
 
         await session.refresh_estimated()
         state = self._states.get(chat_id)
-        if state is not None and state.true_input_tokens == 0 and state.true_output_cum == 0:
-            state.true_input_tokens = int(stored.get("true_input_tokens", 0) or 0)
-            state.true_output_cum = int(stored.get("true_output_cum", 0) or 0)
+        if state is not None:
+            restore_token_counts(state, stored)
         if not stored.get("context_snapshot"):
-            stored["context_snapshot"] = self._build_context_snapshot(session)
+            stored["context_snapshot"] = build_context_snapshot(session)
             await asyncio.to_thread(self.app.chat_store.save_chat, chat_id, stored)
         return session
 
@@ -1657,9 +1508,7 @@ class SessionController(QObject):
         Args:
             coro: The coroutine to schedule on the running event loop.
         """
-        task = asyncio.ensure_future(coro)
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
+        spawn(self._tasks, coro, label="Session")
 
     # ------------------------------------------------------------------
     #  Validation

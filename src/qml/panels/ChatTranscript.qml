@@ -163,7 +163,7 @@ Item {
                             target: cardLoader.item
                             property: "bodyHtml"
                             value: model.body_html
-                            when: cardLoader.item !== null
+                            when: cardLoader.item !== null && model.kind !== "context_banner"
                         }
                         Binding {
                             target: cardLoader.item
@@ -175,25 +175,25 @@ Item {
                             target: cardLoader.item
                             property: "tokenText"
                             value: model.token_text
-                            when: cardLoader.item !== null
+                            when: cardLoader.item !== null && model.kind !== "context_banner"
                         }
                         Binding {
                             target: cardLoader.item
                             property: "mode"
                             value: model.mode
-                            when: cardLoader.item !== null
+                            when: cardLoader.item !== null && model.kind !== "context_banner"
                         }
                         Binding {
                             target: cardLoader.item
                             property: "isPending"
                             value: model.is_pending
-                            when: cardLoader.item !== null
+                            when: cardLoader.item !== null && model.kind !== "context_banner"
                         }
                         Binding {
                             target: cardLoader.item
                             property: "subtitle"
                             value: model.tool_name
-                            when: cardLoader.item !== null
+                            when: cardLoader.item !== null && model.kind !== "context_banner"
                         }
                         Binding {
                             target: cardLoader.item

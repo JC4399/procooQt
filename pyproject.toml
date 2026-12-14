@@ -13,7 +13,6 @@ dependencies = [
     "qasync>=0.28",
     # Backend
     "openai",
-    "json-repair",
     "watchdog>=4.0.0",
     "python-frontmatter>=1.1.0",
     "pyyaml>=6.0",

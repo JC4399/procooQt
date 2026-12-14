@@ -165,27 +165,23 @@ Item {
         Repeater {
             model: root.cells
 
-            delegate: Text {
+            delegate: MonoText {
                 required property int index
 
                 width: root.cellWidth
                 height: root.cellHeight
                 text: root.cellGlyph(index)
                 color: root.cellColor(index)
-                font.family: Theme.fontMono
-                font.pointSize: Theme.metrics.fontSizeBase
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
             }
         }
     }
 
-    Text {
+    MonoText {
         id: staticLabel
         visible: !root.animating
         text: "[\u22ef]"
         color: root.baseColor
-        font.family: Theme.fontMono
-        font.pointSize: Theme.metrics.fontSizeBase
     }
 }

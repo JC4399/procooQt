@@ -1,38 +1,27 @@
-# qt.error_handler — error routing & toast notifications
+# qt.error_handler — toast notification hub
 
 Source: `src/qt/error_handler.py`
 
 ## Purpose
 
-Route UI errors and warnings to QML toasts. The notifier emits a
-`toast_requested` signal and a QML `ToastHost` component renders it. Errors carry
-a short `brief` (shown in the toast) and a `detail` (logged).
+The single hub every controller's `toast_requested` signal is routed through.
+`ProcooQtUI` connects each controller to this object and exposes it to QML as
+the `toasts` context property; the QML `ToastHost` renders the result.
 
 ## Deliverables
 
 - `ErrorNotifier(QObject)` — emits `toast_requested(message, level)`.
 - Constants `TOAST_ERROR = "error"`, `TOAST_WARNING = "warning"`,
   `TOAST_INFO = "info"`.
-- `show_error` / `show_warning` — request a toast at the given level.
-- `handle_error(error, chat=None)` — log and surface an exception.
 
 ## Steps / Flow
-
-### `handle_error`
-
-1. If `error` is a `ProcooError`: log `error.detail` at `ERROR` and toast
-   `error.brief` at `TOAST_ERROR`.
-2. Otherwise: `logger.exception("Unhandled UI error")` and toast `str(error)`.
-3. If a `chat` is given, push
-   `{"type": "error", "brief": str(error), "detail": "", "category": "general"}`
-   onto `chat.event_queue`.
 
 ### ToastHost consumption (QML)
 
 1. `ui.py` connects every controller's `toast_requested` signal to
    `self.notifier.toast_requested`, and exposes the notifier as the `toasts`
    context property (`context.setContextProperty("toasts", self.notifier)`).
-2. `Main.qml` instantiates `ToastHost { notifier: toasts }`.
+2. `AppShell.qml` instantiates `ToastHost { notifier: toasts }`.
 3. `ToastHost.qml` holds `property var notifier` and a `Connections` block whose
    `onToast_requested(message, level)` appends
    `{ "message": message, "level": level }` to its local `ListModel`.
@@ -42,19 +31,6 @@ a short `brief` (shown in the toast) and a `detail` (logged).
 5. A 5-second `Timer` removes the toast from the model.
 
 ## Function Reference
-
-### `show_error` / `show_warning`
-
-| Signature | Inputs | Output | Flow | Raises / Side effects |
-|---|---|---|---|---|
-| `def show_error(self, message: str) -> None` | `message` — display text | `None` | `toast_requested.emit(message, TOAST_ERROR)` | Emits signal |
-| `def show_warning(self, message: str) -> None` | `message` — display text | `None` | `toast_requested.emit(message, TOAST_WARNING)` | Emits signal |
-
-### `handle_error`
-
-| Signature | Inputs | Output | Flow | Raises / Side effects |
-|---|---|---|---|---|
-| `def handle_error(self, error: BaseException, chat: Agent \| None = None) -> None` | `error` — exception; `chat` — optional `Agent` | `None` | `ProcooError` → log `detail` + toast `brief`; else `logger.exception` + toast `str(error)`; then push to `session.event_queue` | Emits `toast_requested`; mutates `chat.event_queue` when `chat` is set |
 
 ### Signal and constants
 

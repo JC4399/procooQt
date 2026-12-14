@@ -87,13 +87,11 @@ Rectangle {
             color: tabArea.containsMouse || tab.active ? Theme.colors.hoverBg : "transparent"
             radius: 0
 
-            Text {
+            MonoText {
                 id: tabText
                 anchors.centerIn: parent
                 text: tab.label
                 color: tab.active ? Theme.colors.textPrimary : Theme.colors.textSecondary
-                font.family: Theme.fontMono
-                font.pointSize: Theme.metrics.fontSizeBase
                 font.bold: tab.active
             }
 
@@ -162,12 +160,10 @@ Rectangle {
                 anchors.centerIn: parent
                 spacing: 4
 
-                Text {
+                MonoText {
                     anchors.verticalCenter: parent.verticalCenter
                     text: qsTr("Notification")
                     color: bell.active ? Theme.colors.textPrimary : Theme.colors.textSecondary
-                    font.family: Theme.fontMono
-                    font.pointSize: Theme.metrics.fontSizeBase
                     font.bold: bell.active
                 }
 
@@ -227,12 +223,10 @@ Rectangle {
         border.width: 1
         radius: 0
 
-        Text {
+        MonoText {
             anchors.centerIn: parent
             text: qsTr("+ Win")
             color: Theme.colors.textSecondary
-            font.family: Theme.fontMono
-            font.pointSize: Theme.metrics.fontSizeBase
         }
 
         MouseArea {

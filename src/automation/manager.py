@@ -12,18 +12,17 @@ Enable/disable state and the last-run timestamp are kept in
 from __future__ import annotations
 
 from collections.abc import Callable
-import json
 import logging
 from pathlib import Path
-import threading
 from typing import Any
 
 from croniter import croniter
 import frontmatter
-from watchdog.events import FileSystemEventHandler
-from watchdog.observers import Observer
 
 from ..skill.models import ValidationIssue, ValidationLevel
+from ..util.json_store import read_json, write_json
+from ..util.log.formatter import log_validation_report
+from ..util.watch import DebouncedDirWatcher
 from .models import ActivationType, AutomationInfo, parse_iso_date
 
 logger = logging.getLogger("procoo_qt")
@@ -48,12 +47,7 @@ class AutomationManager:
         self._state_path = Path(storage_dir) / "automations.json"
         self._state: dict[str, dict] = self._load_state()
         self._validation_issues: list[ValidationIssue] = []
-        self._watcher_observer: Any | None = None
-        self._watcher_thread: threading.Thread | None = None
-        self._watcher_callback: Callable[[], None] | None = None
-        self._watcher_timer: threading.Timer | None = None
-        self._watcher_lock = threading.Lock()
-        self._watcher_debounce_sec: float = 0.5
+        self._watcher = DebouncedDirWatcher(self.automations_dir)
 
         self.automations: list[AutomationInfo] = self.discover_automations()
         self._by_path: dict[str, AutomationInfo] = {a.path: a for a in self.automations}
@@ -120,10 +114,6 @@ class AutomationManager:
     def scheduled_automations(self) -> list[AutomationInfo]:
         """Return all scheduled automations regardless of enabled state."""
         return [info for info in self.automations if info.activation == ActivationType.SCHEDULED]
-
-    def get_validation_issues(self) -> list[ValidationIssue]:
-        """Return all validation issues collected during discovery."""
-        return list(self._validation_issues)
 
     # ------------------------------------------------------------------
     #  Public: State (enabled / last run)
@@ -335,8 +325,7 @@ class AutomationManager:
         if not self._state_path.is_file():
             return {}
         try:
-            with open(self._state_path, encoding="utf-8") as f:
-                data = json.load(f)
+            data = read_json(self._state_path)
         except Exception as e:
             logger.error("Failed to read automation state: %s", e)
             return {}
@@ -345,12 +334,8 @@ class AutomationManager:
 
     def _save_state(self) -> None:
         """Atomically persist the per-automation state map."""
-        self._state_path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self._state_path.parent / (self._state_path.name + ".tmp")
         try:
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump({"automations": self._state}, f, indent=2)
-            tmp.replace(self._state_path)
+            write_json(self._state_path, {"automations": self._state})
         except OSError as e:
             logger.error("Failed to write automation state: %s", e)
 
@@ -368,72 +353,12 @@ class AutomationManager:
         Args:
             callback: Zero-argument callable invoked when automations change.
         """
-        if self._watcher_observer is not None:
-            return
-
-        self._watcher_callback = callback
-
-        class _AutomationDirEventHandler(FileSystemEventHandler):
-            """Debounced event handler — resets the timer on each event."""
-
-            def __init__(self, mgr: AutomationManager) -> None:
-                super().__init__()
-                self._mgr = mgr
-
-            def on_any_event(self, event) -> None:
-                self._mgr._schedule_refresh()
-
-        event_handler = _AutomationDirEventHandler(self)
-        observer = Observer()
-        observer.schedule(event_handler, str(self.automations_dir), recursive=True)
-
-        self._watcher_observer = observer
-
-        def _run_observer() -> None:
-            observer.start()
-            try:
-                while observer.is_alive():
-                    observer.join(1)
-            except KeyboardInterrupt, SystemExit:
-                pass
-
-        self._watcher_thread = threading.Thread(target=_run_observer, daemon=True)
-        self._watcher_thread.start()
+        self._watcher.add_callback(callback)
+        self._watcher.start()
 
     def stop_watching(self) -> None:
         """Stop the automations directory watcher and clean up threads / timers."""
-        if self._watcher_observer is None:
-            return
-
-        with self._watcher_lock:
-            if self._watcher_timer is not None:
-                self._watcher_timer.cancel()
-                self._watcher_timer = None
-
-        observer = self._watcher_observer
-        observer.stop()
-        observer.join(timeout=2)
-
-        self._watcher_observer = None
-        self._watcher_thread = None
-        self._watcher_callback = None
-
-    def _schedule_refresh(self) -> None:
-        """Schedule a debounced refresh when a file change is detected."""
-        with self._watcher_lock:
-            if self._watcher_timer is not None:
-                self._watcher_timer.cancel()
-            self._watcher_timer = threading.Timer(
-                self._watcher_debounce_sec,
-                self._on_watcher_debounced,
-            )
-            self._watcher_timer.start()
-
-    def _on_watcher_debounced(self) -> None:
-        """Invoke the user callback after a debounce period."""
-        cb = self._watcher_callback
-        if cb is not None:
-            cb()
+        self._watcher.stop()
 
     # ------------------------------------------------------------------
     #  Private: Validation
@@ -447,20 +372,7 @@ class AutomationManager:
 
     def _print_validation(self) -> None:
         """Log a validation summary with severity-tagged lines."""
-        if not self._validation_issues:
-            return
-        errors = [i for i in self._validation_issues if i.level == ValidationLevel.ERROR]
-        warnings = [i for i in self._validation_issues if i.level == ValidationLevel.WARNING]
-
-        logger.info("=== Automation Validation Report ===")
-        for issue in self._validation_issues:
-            tag = issue.level.value.upper()
-            extra = f" ({issue.field})" if issue.field else ""
-            if issue.level == ValidationLevel.ERROR:
-                logger.error("  [%s] %s%s: %s", tag, issue.source, extra, issue.message)
-            else:
-                logger.warning("  [%s] %s%s: %s", tag, issue.source, extra, issue.message)
-        logger.info("--- %d error(s), %d warning(s) ---", len(errors), len(warnings))
+        log_validation_report("Automation", self._validation_issues)
 
     # ------------------------------------------------------------------
     #  Private: Utilities

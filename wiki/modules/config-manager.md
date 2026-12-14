@@ -17,7 +17,7 @@ properties. Raises `ConfigError` on missing keys (fail-fast at startup).
   `subagent_default_model`, `subagent_max_concurrent`,
   `subagent_default_timeout`, `subagent_max_timeout`,
   `chat_max_mb`, `chat_max_bytes`, `chat_max_tokens`, `agent_system_prompt`,
-  `agent_summary_prompt`, `llm_models`, `llm_model_name`, `llm_api_key`,
+  `agent_summary_prompt`, `llm_models`, `llm_model_name`,
   `llm_api_base`.
 - Named-model lookup `llm_config(model_name)`.
 - `ConfigError` with `brief` + `detail` on missing/invalid config.
@@ -116,5 +116,4 @@ See also: [Configuration overview](../02-Configuration.md).
 | `agent_summary_prompt` | `str` | `_get_optional("agent", "summary_prompt", default=...)` |
 | `llm_models` | `list[str]` | `model_name` of every `llm` entry |
 | `llm_model_name` | `str` | default LLM `model_name` |
-| `llm_api_key` | `str` | default LLM `api_key` |
 | `llm_api_base` | `str` | default LLM `api_base` |

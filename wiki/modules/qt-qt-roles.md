@@ -35,7 +35,6 @@ enum into the `{role id: bytes}` mapping Qt expects.
 | `STATUS` | 3 | Chat status string |
 | `IS_ACTIVE` | 4 | `True` for the panel's active chat |
 | `IS_BLINKING` | 5 | `True` while the chat is busy |
-| `MESSAGE_COUNT` | 6 | Message count |
 
 ### `SessionMenuRole` — `SessionMenuModel`
 
@@ -75,7 +74,6 @@ enum into the `{role id: bytes}` mapping Qt expects.
 |---|---|---|
 | `PATH` | 1 | Relative skill/folder path |
 | `NAME` | 2 | Display name |
-| `DESCRIPTION` | 3 | Skill description |
 | `DEPTH` | 4 | Nesting depth for indentation |
 | `IS_FOLDER` | 5 | `True` for a folder row |
 | `ACTIVATED` | 6 | Selected as activated |
@@ -89,12 +87,9 @@ enum into the `{role id: bytes}` mapping Qt expects.
 | Member | Value | Meaning |
 |---|---|---|
 | `TOOL_NAME` | 1 | Tool name |
-| `SKILL_PATH` | 2 | Owning skill path |
-| `DESCRIPTION` | 3 | Tool description |
 | `MODE` | 4 | Permission mode (allow/ask/block) |
 | `SKILL_DISPLAY_NAME` | 5 | Parent skill's display name |
 | `IS_GROUP_START` | 6 | `True` on the first tool of a skill group |
-| `SKILL_SELECTED` | 7 | Parent skill currently selected |
 
 ### `FileRole` — `FileTreeModel`
 
@@ -113,11 +108,9 @@ enum into the `{role id: bytes}` mapping Qt expects.
 | `PATH` | 1 | Automation path relative to the automations root |
 | `NAME` | 2 | Display name |
 | `DESCRIPTION` | 3 | Description |
-| `ACTIVATION` | 4 | `scheduled` / `event` |
 | `SCHEDULE_TEXT` | 5 | Cron expression, or `Event driven (<event>)` |
 | `ENABLED` | 6 | Enable toggle state |
 | `LAST_RUN` | 7 | Last-run timestamp |
-| `EVENT` | 8 | Event name (event automations) |
 | `RUNNING` | 9 | Whether a manual run is in flight |
 | `WINDOW_TEXT` | 10 | Date-window display text, or `""` when no dates set |
 
@@ -129,10 +122,8 @@ enum into the `{role id: bytes}` mapping Qt expects.
 | `KIND` | 2 | `log` / `info` / `error` (card colour) |
 | `TASK` | 3 | Source automation name |
 | `MESSAGE` | 4 | Result message |
-| `LOG` | 5 | Detailed run log |
 | `TIMESTAMP` | 6 | Completion time |
 | `READ` | 7 | Read flag |
-| `PATH` | 8 | Source automation path (Debug target) |
 
 ## Function Reference
 

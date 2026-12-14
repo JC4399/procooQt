@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
+
+from ..util.json_store import read_json, write_json
 
 
 class PresetStore:
@@ -41,8 +42,7 @@ class PresetStore:
         path = self.presets_dir / f"{name}.json"
         if not path.exists():
             return None
-        with open(path, encoding="utf-8") as f:
-            return json.load(f)
+        return read_json(path)
 
     # ------------------------------------------------------------------
     #  Mutate
@@ -56,9 +56,7 @@ class PresetStore:
             config: Dictionary of preset settings (``name`` key will be injected).
         """
         config["name"] = name
-        path = self.presets_dir / f"{name}.json"
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(config, f, indent=2, default=str)
+        write_json(self.presets_dir / f"{name}.json", config)
 
     def delete_preset(self, name: str) -> None:
         """Delete a preset file if it exists.

@@ -20,45 +20,14 @@ SplitView {
         color: SplitHandle.hovered ? Theme.colors.accentCyan : Theme.colors.resizeHandle
     }
 
-    component FlatButton: Button {
-        id: control
-
-        property color baseColor: Theme.colors.surfaceBg
-        property color labelColor: Theme.colors.textPrimary
-
-        implicitHeight: 26
-        implicitWidth: Theme.metrics.buttonWidthMedium
-        font.family: Theme.fontMono
-        font.pointSize: Theme.metrics.fontSizeBase
-
-        background: Rectangle {
-            color: control.down ? Theme.colors.hoverBg : control.baseColor
-            radius: Theme.metrics.buttonRadius
-            border.color: Theme.colors.borderDefault
-            border.width: 1
-        }
-
-        contentItem: Text {
-            text: control.text
-            color: control.enabled ? control.labelColor : Theme.colors.textDisabled
-            font: control.font
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-        }
-    }
-
     // --------------------------------------------------------------
     //  File tree pane (left)
     // --------------------------------------------------------------
-    Rectangle {
+    FlatSurface {
         id: fileTreePane
         SplitView.preferredWidth: 220
         SplitView.minimumWidth: 120
         SplitView.maximumWidth: 500
-        color: Theme.colors.surfaceBg
-        border.color: Theme.colors.borderDefault
-        border.width: 1
-        radius: 0
 
         ColumnLayout {
             anchors.fill: parent
@@ -69,23 +38,11 @@ SplitView {
                 Layout.margins: 6
                 spacing: 6
 
-                TextField {
+                FlatTextField {
                     id: fileSearchField
                     Layout.fillWidth: true
                     implicitHeight: 26
                     placeholderText: qsTr("Search...")
-                    color: Theme.colors.inputText
-                    placeholderTextColor: Theme.colors.textDisabled
-                    font.family: Theme.fontMono
-                    font.pointSize: Theme.metrics.fontSizeBase
-                    background: Rectangle {
-                        color: Theme.colors.inputFill
-                        border.color: fileSearchField.activeFocus
-                                      ? Theme.colors.inputFocusedBorder
-                                      : Theme.colors.inputBorder
-                        border.width: 1
-                        radius: 0
-                    }
                     onTextChanged: editor._handle_search_changed(text)
                 }
 
@@ -170,11 +127,9 @@ SplitView {
 
             Item { Layout.fillWidth: true }
 
-            Text {
+            MonoText {
                 text: editor.language
                 color: Theme.colors.textDisabled
-                font.family: Theme.fontMono
-                font.pointSize: Theme.metrics.fontSizeBase
             }
         }
 
@@ -243,29 +198,22 @@ SplitView {
         width: 400
         padding: 12
 
-        background: Rectangle {
-            color: Theme.colors.surfaceBg
-            border.color: Theme.colors.borderDefault
-            border.width: 1
-            radius: 0
-        }
+        background: FlatSurface {}
 
         contentItem: ColumnLayout {
             spacing: 10
 
-            Text {
+            MonoText {
                 Layout.fillWidth: true
                 text: conflictDialog.kind === "deleted"
                       ? qsTr("File deleted")
                       : qsTr("File changed on disk")
                 color: Theme.colors.textPrimary
-                font.family: Theme.fontMono
-                font.pointSize: Theme.metrics.fontSizeBase
                 font.bold: true
                 wrapMode: Text.WordWrap
             }
 
-            Text {
+            MonoText {
                 Layout.fillWidth: true
                 text: conflictDialog.kind === "deleted"
                       ? qsTr("This file was removed: ")
@@ -275,8 +223,6 @@ SplitView {
                         + conflictDialog.filePath
                         + qsTr("\nKeep the editor content, or discard it and reload.")
                 color: Theme.colors.textSecondary
-                font.family: Theme.fontMono
-                font.pointSize: Theme.metrics.fontSizeBase
                 wrapMode: Text.WordWrap
             }
 

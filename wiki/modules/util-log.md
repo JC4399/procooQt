@@ -13,7 +13,10 @@ One module provides ANSI-colored terminal logging:
 ## Deliverables
 
 - `ColoredFormatter` and `setup_colored_logging(level)`.
+- `log_validation_report(title, issues)` — the shared severity-tagged report the
+  skill and automation managers print.
 - `format_skill_change`, `format_tool_change`, `format_preset_save/load/delete`
+  (all three preset lines go through one `_format_preset` helper)
   (colored strings for log lines).
 - `log_chat_skills`.
 

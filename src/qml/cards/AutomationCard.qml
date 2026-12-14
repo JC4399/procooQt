@@ -30,10 +30,8 @@ Rectangle {
     border.width: 1
     radius: Theme.metrics.cardRadius
 
-    component FieldLabel: Text {
+    component FieldLabel: MonoText {
         color: Theme.colors.textSecondary
-        font.family: Theme.fontMono
-        font.pointSize: Theme.metrics.fontSizeBase
     }
 
     ColumnLayout {
@@ -56,12 +54,10 @@ Rectangle {
                 Layout.preferredWidth: 82
             }
 
-            Text {
+            MonoText {
                 Layout.fillWidth: true
                 text: card.name
                 color: Theme.colors.textPrimary
-                font.family: Theme.fontMono
-                font.pointSize: Theme.metrics.fontSizeBase
                 font.bold: true
                 elide: Text.ElideRight
             }
@@ -88,12 +84,10 @@ Rectangle {
                 Layout.preferredWidth: 82
             }
 
-            Text {
+            MonoText {
                 Layout.fillWidth: true
                 text: card.description
                 color: Theme.colors.textSecondary
-                font.family: Theme.fontMono
-                font.pointSize: Theme.metrics.fontSizeBase
                 wrapMode: Text.WordWrap
             }
         }
@@ -110,12 +104,10 @@ Rectangle {
                 Layout.preferredWidth: 82
             }
 
-            Text {
+            MonoText {
                 Layout.fillWidth: true
                 text: card.scheduleText
                 color: Theme.colors.textSecondary
-                font.family: Theme.fontMono
-                font.pointSize: Theme.metrics.fontSizeBase
                 elide: Text.ElideRight
             }
         }
@@ -133,12 +125,10 @@ Rectangle {
                 Layout.preferredWidth: 82
             }
 
-            Text {
+            MonoText {
                 Layout.fillWidth: true
                 text: card.windowText
                 color: Theme.colors.textSecondary
-                font.family: Theme.fontMono
-                font.pointSize: Theme.metrics.fontSizeBase
                 elide: Text.ElideRight
             }
         }

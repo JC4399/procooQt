@@ -30,47 +30,18 @@ Rectangle {
         // --------------------------------------------------------------
         //  Notification cards
         // --------------------------------------------------------------
-        ListView {
-            id: list
-
+        NotificationList {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            clip: true
-            spacing: 8
-            topMargin: 10
-            bottomMargin: 10
-            leftMargin: 10
-            rightMargin: 10
             model: notification.notification_model
-
-            delegate: NotificationCard {
-                width: list.width - 20
-                itemId: model.id
-                kind: model.kind
-                task: model.task
-                message: model.message
-                timestamp: model.timestamp
-                read: model.read
-
-                onConfirmRequested: function (id) {
-                    notification._handle_confirm(id)
-                }
-                onDebugRequested: function (id) {
-                    notification._handle_debug(id)
-                }
-            }
         }
 
         // --------------------------------------------------------------
         //  Bottom bar
         // --------------------------------------------------------------
-        Rectangle {
+        FlatSurface {
             Layout.fillWidth: true
             implicitHeight: 44
-            color: Theme.colors.surfaceBg
-            border.color: Theme.colors.borderDefault
-            border.width: 1
-            radius: 0
 
             RowLayout {
                 anchors.fill: parent
@@ -87,12 +58,10 @@ Rectangle {
         }
     }
 
-    Text {
+    MonoText {
         anchors.centerIn: parent
         visible: notification.notification_model.count === 0
         text: qsTr("No notifications.")
         color: Theme.colors.textDisabled
-        font.family: Theme.fontMono
-        font.pointSize: Theme.metrics.fontSizeBase
     }
 }

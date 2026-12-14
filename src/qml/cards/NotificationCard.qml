@@ -44,10 +44,8 @@ Rectangle {
     radius: Theme.metrics.cardRadius
     opacity: card.read ? 0.75 : 1.0
 
-    component FieldLabel: Text {
+    component FieldLabel: MonoText {
         color: Theme.colors.textSecondary
-        font.family: Theme.fontMono
-        font.pointSize: Theme.metrics.fontSizeBase
     }
 
     ColumnLayout {
@@ -75,23 +73,19 @@ Rectangle {
                 color: card.borderColor()
                 radius: 0
 
-                Text {
+                MonoText {
                     id: kindText
                     anchors.centerIn: parent
                     text: card.kindLabel()
                     color: Theme.colors.badgeFg
-                    font.family: Theme.fontMono
-                    font.pointSize: Theme.metrics.fontSizeBase
                     font.bold: true
                 }
             }
 
-            Text {
+            MonoText {
                 Layout.fillWidth: true
                 text: card.task
                 color: Theme.colors.textPrimary
-                font.family: Theme.fontMono
-                font.pointSize: Theme.metrics.fontSizeBase
                 font.bold: true
                 elide: Text.ElideRight
             }

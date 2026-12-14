@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import TYPE_CHECKING
+
+from ..util.json_store import write_json
 
 if TYPE_CHECKING:
     from .models import SubAgentRecord
@@ -46,11 +47,7 @@ class SubAgentLogWriter:
         """
         self.log_dir.mkdir(parents=True, exist_ok=True)
         path = self.log_dir / f"{record.id.replace(':', '_')}.json"
-        data = self._build_payload(record, messages)
-        tmp = path.parent / (path.name + ".tmp")
-        with open(tmp, "w", encoding="utf-8") as handle:
-            json.dump(data, handle, indent=2, default=str)
-        tmp.replace(path)
+        write_json(path, self._build_payload(record, messages))
         return str(path.resolve())
 
     # ------------------------------------------------------------------

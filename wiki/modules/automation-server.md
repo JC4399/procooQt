@@ -12,7 +12,10 @@ single loop with the scheduler and UI) and binds `127.0.0.1` by default. When
 ## Deliverables
 
 - `AutomationEventServer(host, port, api_keys, manager, runner, on_result)`.
-- `start()` / `stop()` lifecycle managing an aiohttp `AppRunner` + `TCPSite`.
+- `AutomationEventServer(LocalApiServer)` — the lifecycle, `/health`, payload
+  parsing, and API-key auth come from
+  [`util-http-server`](util-http-server.md); this module only adds
+  `POST /event/{name}`.
 - Routes: `POST /event/{name}`, `GET /health`.
 - API-key authentication (`Authorization: Bearer <key>` or `X-Api-Key`).
 - JSON result summary.
@@ -49,12 +52,9 @@ An optional JSON object body is passed to the automation as `ctx.payload`.
 | Signature | Inputs | Output | Flow | Raises / Side effects |
 |---|---|---|---|---|
 | `def __init__(self, host, port, api_keys, manager, runner, on_result) -> None` | bind + subsystem refs | `None` | store refs | — |
-| `def start(self) -> None` | — | `None` | schedule `_start`; log failures via done-callback | Starts server task |
-| `async def stop(self) -> None` | — | `None` | cleanup runner; cancel task | Releases socket |
-| `async def _start(self) -> None` | — | `None` | build app + routes + site | Logs listening/auth |
+| `def add_routes(self, app) -> None` | aiohttp app | `None` | `POST /event/{name}` | — |
 | `async def _handle_health(self, request) -> Response` | request | `{"status":"ok"}` | — | — |
 | `async def _handle_event(self, request) -> Response` | request | JSON summary / 4xx | auth → payload → matches → run | Runs automations; records state |
-| `async def _read_payload(self, request) -> dict \| None` | request | payload or `None` | `request.json()` guarded | — |
 | `_authorized(self, request) -> bool` | request | `bool` | keys empty ⇒ `True`; else match header | — |
 | `_extract_key(request) static -> str` | request | key string | Bearer or `X-Api-Key` | — |
 

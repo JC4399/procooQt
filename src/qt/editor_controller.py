@@ -26,61 +26,15 @@ from PySide6.QtCore import Property, QObject, Signal, Slot
 from PySide6.QtGui import QTextDocument
 
 from .error_handler import TOAST_ERROR, TOAST_INFO, TOAST_WARNING
+from .file_types import detect_language
 from .highlighter import CodeHighlighter
 from .models.file_tree_model import FileTreeModel
+from .tasks import spawn
 
 if TYPE_CHECKING:
     from ..app import ProcooApp
 
 logger = logging.getLogger("procoo_qt")
-
-#: Extension → language name passed to :class:`CodeHighlighter`; unsupported
-#: extensions normalise to ``"plain"``.
-_EXT_TO_LANGUAGE: dict[str, str] = {
-    ".py": "python",
-    ".pyi": "python",
-    ".md": "markdown",
-    ".json": "json",
-    ".yaml": "yaml",
-    ".yml": "yaml",
-    ".toml": "plain",
-    ".sh": "bash",
-    ".bash": "bash",
-    ".js": "javascript",
-    ".jsx": "javascript",
-    ".ts": "javascript",
-    ".tsx": "javascript",
-    ".html": "html",
-    ".xml": "html",
-    ".css": "css",
-    ".sql": "sql",
-    ".java": "plain",
-    ".rs": "plain",
-    ".go": "plain",
-    ".cpp": "plain",
-    ".c": "plain",
-    ".h": "plain",
-    ".hpp": "plain",
-    ".cs": "plain",
-    ".swift": "plain",
-    ".kt": "plain",
-    ".rb": "plain",
-    ".php": "plain",
-    ".dockerfile": "plain",
-    ".makefile": "plain",
-}
-
-
-def detect_language(filepath: str) -> str:
-    """Detect a highlighter language from a file path's suffix.
-
-    Args:
-        filepath: The file path to inspect.
-
-    Returns:
-        The language name, or ``"plain"`` when the extension is unknown.
-    """
-    return _EXT_TO_LANGUAGE.get(Path(filepath).suffix.lower(), "plain")
 
 
 class EditorController(QObject):
@@ -182,11 +136,6 @@ class EditorController(QObject):
         """
         return self._current_text
 
-    @currentText.setter
-    def currentText(self, value: str) -> None:  # noqa: N802
-        self._current_text = value or ""
-        self.current_file_changed.emit(self.currentFile)
-
     @Property(bool, notify=edit_mode_changed)
     def editing(self) -> bool:
         """Return whether the editor is in edit mode.
@@ -204,15 +153,6 @@ class EditorController(QObject):
             The language name for the current file.
         """
         return self._language
-
-    # ------------------------------------------------------------------
-    #  Slot: Start
-    # ------------------------------------------------------------------
-
-    @Slot()
-    def start(self) -> None:
-        """(Re)build the file tree from the skills directory."""
-        self._refresh_file_tree()
 
     # ------------------------------------------------------------------
     #  Slot: Window visibility
@@ -653,20 +593,4 @@ class EditorController(QObject):
         Args:
             coro: The coroutine to schedule on the running event loop.
         """
-        task = asyncio.ensure_future(coro)
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
-        task.add_done_callback(self._log_task_failure)
-
-    @staticmethod
-    def _log_task_failure(task: asyncio.Task[Any]) -> None:
-        """Log an unexpected background task failure.
-
-        Args:
-            task: The completed task.
-        """
-        if task.cancelled():
-            return
-        error = task.exception()
-        if error is not None:
-            logger.error("Editor background task failed: %s", error)
+        spawn(self._tasks, coro, label="Editor")

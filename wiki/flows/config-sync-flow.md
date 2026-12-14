@@ -97,6 +97,6 @@ The banner is a derived UI item — it is held on the chat
 
 If the active chat has not been hydrated there is no live `Agent`, so
 `_apply_live_config` returns after `_persist_config`, `_publish_config_summary`,
-and `_update_config_chips`: the selections are saved and the panel counts
+and `_publish_config_summary`: the selections are saved and the panel counts
 refresh, but no push or skill-update banner happens. The persisted config takes
 effect the next time the chat is hydrated.

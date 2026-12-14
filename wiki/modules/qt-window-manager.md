@@ -30,9 +30,8 @@ transient parent) and cached; any window requests them through
   component.
 - Registry of secondary windows keyed by session name plus one primary record
   and the two cached tool-window records.
-- Slots: `open_session`, `create_session`, `close_session`, `focus_session`,
+- Slots: `open_session`, `create_session`, `new_window`,
   `new_window`, `show_editor`, `show_history`.
-- Signal: `windows_changed`.
 - `delete_session(name)` — deletes a session, closes its window, and updates the
   primary window when it was the one showing the session.
 - Holds the shared [`SessionBus`](qt-session-bus.md); emits `sessions_changed`
@@ -96,7 +95,7 @@ transient parent) and cached; any window requests them through
 
 Pops the record, calls `record.chat.shutdown_window()` to stop that window's
 workers and drop its agents/models, then calls `deleteLater()` on the window (the
-controllers are its children and are collected with it). `close_session` and
+controllers are its children and are collected with it). The removed
 `delete_session` call `shutdown_window()` directly before closing because they
 pop the record first.
 
@@ -107,7 +106,7 @@ pop the record first.
 2. On first call the window does not exist: `_create_tool_window` instantiates it
    with `QQmlComponent(engine, path).create()` on the engine root context
    (`editor`, `toasts`, `Theme`, `notification` resolve from root context
-   properties), casts it to `QWindow`, and emits `windows_changed`.
+   properties), casts it to `QWindow`.
 3. `show()` + `requestActivate()` the window. Closing it only hides it (the QML
    `Window` stays cached), so a later request re-shows the same instance.
 
@@ -119,17 +118,15 @@ pop the record first.
 | `def register_primary(self, session, chat, skill, window, frame_filter=None) -> None` | primary controllers + window + filter | `None` | sets `_primary`; emits `windows_changed` | — |
 | `@Slot(str, result=bool) def open_session(self, name) -> bool` | session name | `True` if shown | focus existing else spawn | Creates a window on miss |
 | `@Slot(str, str, result=str) def create_session(self, name, session_id="") -> str` | name; optional UUID | session UUID or `""` | upsert in `ChatStore` → emit bus → open → `ensure_chat` | Writes store; may create window; emits `SessionBus.sessions_changed` |
-| `@Slot(str) def close_session(self, name) -> None` | session name | `None` | close + drop secondary record | Closes a window |
-| `@Slot(str) def focus_session(self, name) -> None` | session name | `None` | raise existing window | — |
 | `@Slot() def new_window(self) -> None` | — | `None` | unique name → `create_session` | Creates session + window |
-| `@Slot() def show_editor(self) -> None` | — | `None` | show cached editor window, create on first use | Lazily creates a window; emits `windows_changed` |
-| `@Slot() def show_history(self) -> None` | — | `None` | show cached history window, create on first use | Lazily creates a window; emits `windows_changed` |
+| `@Slot() def show_editor(self) -> None` | — | `None` | show cached editor window, create on first use | Lazily creates a window |
+| `@Slot() def show_history(self) -> None` | — | `None` | show cached history window, create on first use | Lazily creates a window |
 | `def delete_session(self, name) -> bool` | session name | `True` if deleted | secondary controller / primary controller / direct store delete + close | Deletes store data; emits `SessionBus.sessions_changed` |
 | `def _spawn_window(self, name) -> WindowRecord \| None` | session name | new record or `None` | factory → QML create → wire → show | Creates QObject tree; installs native frame |
 | `def _show_tool_window(self, record, qml_path) -> ToolWindowRecord \| None` | cached record or `None`; QML path | shown record or `None` | create if missing → `show`/`requestActivate` | May create a window; emits `windows_changed` |
 | `def _create_tool_window(self, qml_path) -> ToolWindowRecord \| None` | QML path | new record or `None` | `QQmlComponent.create()` on root context | Creates a QObject tree |
 | `def _find_window(self, name) -> WindowRecord \| None` | session name | record or `None` | secondary registry then primary | — |
-| `def _on_window_closing(self, name) -> None` | session name | `None` | shutdown window chats → drop record + `deleteLater` | Emits `windows_changed` |
+| `def _on_window_closing(self, name) -> None` | session name | `None` | shutdown window chats → drop record + `deleteLater` | — |
 | `@staticmethod def _focus(record) -> None` | record | `None` | `show` / `requestActivate` / `raise_` | — |
 | `def _unique_name(self, base) -> str` | base name | unique name | suffix while colliding | — |
 

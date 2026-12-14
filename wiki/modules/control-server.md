@@ -15,8 +15,9 @@ runs on the qasync loop, so handlers call the
 
 ## Deliverables
 
-- `ControlServer` with `start()` / `stop()` lifecycle mirroring the automation
-  event server.
+- `ControlServer(LocalApiServer)` — the lifecycle, `/health`, payload parsing,
+  and API-key auth come from
+  [`util-http-server`](util-http-server.md); this module only adds routes.
 - Endpoints: `GET /health`, `POST /sessions`, `POST /sessions/open`,
   `POST /sessions/delete`.
 - Name normalisation (`_sanitize_name`) and id-or-name session resolution
@@ -56,16 +57,14 @@ it (e.g. in the note markup) even if it supplied a different one.
 
 | Signature | Inputs | Output | Flow | Raises / Side effects |
 |---|---|---|---|---|
-| `def __init__(self, host, port, api_keys, chat_store, windows) -> None` | bind + auth + stores | `None` | store config | — |
-| `def start(self) -> None` | — | `None` | schedule `_start` | Binds the TCP site |
-| `async def stop(self) -> None` | — | `None` | cleanup runner + cancel task | Releases socket |
-| `async def _start(self) -> None` | — | `None` | routes → `AppRunner.setup` → `TCPSite.start` | Logs auth mode |
-| `async def _handle_health(self, request)` | request | JSON `{"status":"ok"}` | — | — |
+| `def __init__(self, host, port, api_keys, chat_store, windows) -> None` | bind + auth + stores | `None` | `super().__init__(host, port, api_keys)` + store config | — |
+| `def add_routes(self, app) -> None` | aiohttp app | `None` | `/sessions`, `/sessions/open`, `/sessions/delete` | — |
+| `async def _handle_create_session(self, request)` | JSON body | JSON result | `_authorize_and_read` → upsert-and-open | May create session + window |
+| `async def _handle_open_session(self, request)` | JSON body | JSON result / 404 | `_authorize_and_read` → resolve → open | Opens/focuses a window |
+| `async def _handle_delete_session(self, request)` | JSON body | JSON result / 404 | `_authorize_and_read` → resolve → delete | Deletes store data + window |
 | `async def _handle_create_session(self, request)` | JSON body | JSON result | upsert-and-open | May create session + window |
 | `async def _handle_open_session(self, request)` | JSON body | JSON result / 404 | resolve → open | Opens/focuses a window |
 | `async def _handle_delete_session(self, request)` | JSON body | JSON result / 404 | resolve → delete | Deletes store data + window |
 | `def _resolve_session(self, payload) -> dict \| None` | payload | session record | id then name lookup | — |
 | `@staticmethod def _sanitize_name(value) -> str` | raw name | normalised name | collapse/trim/truncate 60 | — |
-| `async def _read_payload(self, request) -> dict \| None` | request | dict / `None` | parse optional JSON object | — |
-| `def _authorized(self, request) -> bool` | request | bool | disabled or key match | — |
-| `@staticmethod def _extract_key(request) -> str` | request | key string | Bearer / `X-Api-Key` | — |
+

@@ -10,6 +10,8 @@ import threading
 import time
 import uuid
 
+from ..skill.models import count_tool_modes
+from ..util.json_store import read_json, write_json
 from .media import safe_media_name
 
 logger = logging.getLogger("procoo_qt")
@@ -52,11 +54,7 @@ class ChatStore:
             data: Chat data dictionary.
         """
         data["updated_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
-        path = self.chats_dir / f"{chat_id}.json"
-        tmp = path.parent / (path.name + ".tmp")
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, default=str)
-        tmp.replace(path)
+        write_json(self.chats_dir / f"{chat_id}.json", data)
         self._update_index_entry(chat_id, data)
 
     def load_chat(self, chat_id: str) -> dict | None:
@@ -71,8 +69,7 @@ class ChatStore:
         path = self.chats_dir / f"{chat_id}.json"
         if not path.exists():
             return None
-        with open(path, encoding="utf-8") as f:
-            return self._normalize_chat_data(json.load(f))
+        return self._normalize_chat_data(read_json(path))
 
     def load_all_chats(self) -> list[dict]:
         """Return the full parsed data for all saved chats, newest first.
@@ -87,8 +84,7 @@ class ChatStore:
         chats = []
         for f in sorted(self.chats_dir.glob("*.json"), key=lambda p: p.name, reverse=True):
             try:
-                with open(f, encoding="utf-8") as fh:
-                    data = json.load(fh)
+                data = read_json(f)
             except Exception as e:
                 logger.error("Corrupt chat file %s: %s", f.name, e)
                 continue
@@ -128,10 +124,6 @@ class ChatStore:
         paths = sorted(self.chats_dir.glob("*.json"), key=lambda p: p.name, reverse=True)
         return [p.stem for p in paths]
 
-    def list_chats(self) -> list[dict]:
-        """Return summary metadata for all saved chats, newest first."""
-        return self.load_summaries()
-
     # ------------------------------------------------------------------
     #  Chat summary index
     # ------------------------------------------------------------------
@@ -165,8 +157,7 @@ class ChatStore:
         if not self._index_path.exists():
             return None
         try:
-            with open(self._index_path, encoding="utf-8") as f:
-                data = json.load(f)
+            data = read_json(self._index_path)
         except Exception as error:
             logger.error("Failed to read chat index: %s", error)
             return None
@@ -229,11 +220,8 @@ class ChatStore:
 
     def _write_index(self, index: dict[str, dict]) -> None:
         """Atomically persist the chat summary index."""
-        tmp = self._index_path.parent / (self._index_path.name + ".tmp")
         rows = sorted(index.values(), key=lambda row: str(row.get("id", "")), reverse=True)
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump({"chats": rows}, f, indent=2, default=str)
-        tmp.replace(self._index_path)
+        write_json(self._index_path, {"chats": rows})
 
     @staticmethod
     def _message_text(content: object) -> str:
@@ -255,6 +243,7 @@ class ChatStore:
         skills_config = data.get("skills_config") or {}
         tools = skills_config.get("tools") or {}
         messages = data.get("messages") or []
+        allow, ask, block = count_tool_modes(tools)
         title = ""
         for message in messages:
             if message.get("role") != "user":
@@ -277,9 +266,9 @@ class ChatStore:
             "title": title or chat_id[:15],
             "has_messages": bool(messages),
             "activated_count": len(skills_config.get("activated", []) or []),
-            "allow_count": sum(1 for mode in tools.values() if mode == "allow"),
-            "ask_count": sum(1 for mode in tools.values() if mode == "ask"),
-            "block_count": sum(1 for mode in tools.values() if mode == "block"),
+            "allow_count": allow,
+            "ask_count": ask,
+            "block_count": block,
         }
 
     def delete_chat(self, chat_id: str) -> None:
@@ -327,8 +316,7 @@ class ChatStore:
             if not self._sessions_path.exists():
                 return []
             try:
-                with open(self._sessions_path, encoding="utf-8") as f:
-                    data = json.load(f)
+                data = read_json(self._sessions_path)
                 return data.get("sessions", [])
             except Exception:
                 return []
@@ -340,10 +328,7 @@ class ChatStore:
             sessions: The session records to persist.
         """
         with self._sessions_lock:
-            tmp = self._sessions_path.parent / (self._sessions_path.name + ".tmp")
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump({"sessions": sessions}, f, indent=2)
-            tmp.replace(self._sessions_path)
+            write_json(self._sessions_path, {"sessions": sessions})
 
     def _ensure_session_ids(self) -> None:
         """Backfill a stable UUID ``id`` onto any session record lacking one.
@@ -363,10 +348,6 @@ class ChatStore:
 
     def list_sessions(self) -> list[str]:
         return sorted([s["name"] for s in self._load_sessions()])
-
-    def list_session_records(self) -> list[dict]:
-        """Return full session records (name, created_at, layout)."""
-        return list(self._load_sessions())
 
     def get_session(self, name: str) -> dict | None:
         """Return the record for a session, or ``None`` if not found."""
@@ -390,18 +371,6 @@ class ChatStore:
             if session.get("id") == session_id:
                 return session
         return None
-
-    def session_id_for(self, name: str) -> str:
-        """Return the stable id of a session by name, or an empty string.
-
-        Args:
-            name: The session name.
-
-        Returns:
-            The session's UUID, or ``""`` when the session is unknown.
-        """
-        session = self.get_session(name)
-        return str(session.get("id", "")) if session else ""
 
     def get_layout(self, name: str) -> dict:
         """Return a session's saved split layout, or the default layout."""
@@ -494,15 +463,3 @@ class ChatStore:
             self._delete_media(chat_id)
         self._remove_index_entries(affected)
         return affected
-
-    def set_chat_session(self, chat_id: str, session_name: str | None) -> None:
-        path = self.chats_dir / f"{chat_id}.json"
-        if not path.exists():
-            raise ValueError(f"Chat '{chat_id}' not found.")
-        with open(path, encoding="utf-8") as f:
-            data = json.load(f)
-        data["session"] = session_name
-        data["updated_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, default=str)
-        self._update_index_entry(chat_id, data)

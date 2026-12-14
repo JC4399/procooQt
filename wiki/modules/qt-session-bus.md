@@ -16,8 +16,7 @@ hands it to each `SessionController` and to the
 
 - `SessionBus(QObject)` owned by [`qt-ui`](qt-ui.md) as `session_bus`.
 - `sessions_changed` signal — subscribed to by every `SessionController`'s
-  `refresh_sessions` slot.
-- `notify_changed()` — convenience emitter for callers.
+  `refresh_sessions` slot. Emitters call `bus.sessions_changed.emit()` directly.
 
 ## Steps / Flow
 
@@ -38,4 +37,4 @@ signal, so refreshing never re-triggers a broadcast (no re-entrancy).
 
 | Signature | Inputs | Output | Flow | Raises / Side effects |
 |---|---|---|---|---|
-| `def notify_changed(self) -> None` | — | `None` | `sessions_changed.emit()` | Notifies every subscriber |
+| `sessions_changed = Signal()` | — | — | emitted by every session mutator | Notifies every subscriber |

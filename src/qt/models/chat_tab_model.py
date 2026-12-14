@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from ..models.base import Item, ListModel
-from ..qt_roles import ChatTabRole, role_names
+from ..qt_roles import ChatTabRole
 
 if TYPE_CHECKING:
     from ..chat_state import ChatState
@@ -22,13 +22,7 @@ class ChatTabModel(ListModel):
         roles: Chat tab role mapping (inherited).
     """
 
-    def __init__(self, parent: Any = None) -> None:
-        """Initialise the chat tab model.
-
-        Args:
-            parent: Optional Qt parent object.
-        """
-        super().__init__(role_names(ChatTabRole), parent)
+    ROLES = ChatTabRole
 
     # ------------------------------------------------------------------
     #  Builder
@@ -65,7 +59,6 @@ class ChatTabModel(ListModel):
                     int(ChatTabRole.STATUS): chat.get("status", ""),
                     int(ChatTabRole.IS_ACTIVE): chat_id == active_id,
                     int(ChatTabRole.IS_BLINKING): blinking,
-                    int(ChatTabRole.MESSAGE_COUNT): chat.get("message_count", 0),
                 }
             )
             keys.append(f"chat:{chat_id}")

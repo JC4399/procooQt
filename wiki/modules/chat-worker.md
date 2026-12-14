@@ -17,7 +17,6 @@ Related: [`chat_render`](chat-render.md), [`chat-agent`](chat-agent.md), [`qt-ch
 
 - One `ChatWorker` per hydrated chat, created/started via the module registry.
 - `plan_ready` / `stream_updated` / `result_swap` row payloads for the GUI model.
-- `request_prewarm_plan()` — build a full plan on the worker thread so
   pre-warming never blocks the GUI loop.
 - `turn_started` / `turn_finished`, `approval_needed` / `approval_cleared`,
   `token_usage`, `error`, `message_count`, `compaction_ready`, `config_updated`
@@ -25,7 +24,8 @@ Related: [`chat_render`](chat-render.md), [`chat-agent`](chat-agent.md), [`qt-ch
 - Persistence: the worker writes its own chat JSON (atomic, one writer per file),
   including committed skill-update banners under `context_banners`.
 - Opt-in `[perf]` INFO timings for worker event handling, live stream-update
-  decisions, and full plan builds when `PROCOO_PERF_LOG=1`.
+  decisions, and full plan builds when `PROCOO_PERF_LOG=1` (see
+  [`qt-perf`](qt-perf.md)).
 - Skill-update banner lifecycle: `_sync_pending_banner` creates/removes the
   pending card from the exact pending system-message text; `_commit_pending_banners`
   marks it committed at turn start; delete/regenerate prune or shift anchors, and
@@ -43,8 +43,8 @@ Related: [`chat_render`](chat-render.md), [`chat-agent`](chat-agent.md), [`qt-ch
    on the worker thread.
 4. GUI commands (`start_turn`, `confirm_approval`, `deny_approval`, `cancel_turn`,
    `set_model`, `update_config`, `delete_turn`, `regenerate`,
-   `regenerate_from`, `append_message`, `invalidate_cache`, `set_visible`,
-   `request_rebuild`, `request_persist`, `stop`) are posted with `_post`, which
+   `regenerate_from`, `set_visible`,
+   `request_rebuild`, `stop`) are posted with `_post`, which
    waits for `_ready` then calls `loop.call_soon_threadsafe`.
 5. `_handle_event` mirrors the old GUI consume loop: approval events emit
    `approval_needed`; tool results append to a per-turn list; token usage emits
@@ -118,12 +118,9 @@ response is guaranteed by finalization, not by the stream:
 | `def delete_turn(self, msg_index)` | index | `None` | post `_do_delete_turn` | user cards truncate messages to the tail; prunes banner anchors; persists |
 | `def regenerate(self, gen_id)` | generation | `None` | post `_do_regenerate` | trims + restarts |
 | `def regenerate_from(self, msg_index, gen_id)` | index, generation | `None` | post `_do_regenerate_from` | trims + restarts |
-| `def append_message(self, message)` | message | `None` | post append | — |
 | `def invalidate_cache(self)` | — | `None` | post `_do_invalidate` | rebuild |
 | `def set_visible(self, visible)` | flag | `None` | post `_do_set_visible` | rebuild on show |
 | `def request_rebuild(self)` | — | `None` | post `_emit_plan` | — |
-| `def request_prewarm_plan(self)` | — | `None` | post `_emit_plan` | builds on the worker thread |
-| `def request_persist(self)` | — | `None` | post `_do_persist` | writes store |
 | `def stop(self)` | — | `None` | `loop.stop` + `wait` | joins thread |
 | `def _handle_event(self, event)` | event | `None` | per-type dispatch + render | emits signals; optional `[perf]` timing log |
 | `def _update_live(self)` | — | `None` | throttled streaming body update decision | emits `stream_updated`; optional `[perf]` timing log |

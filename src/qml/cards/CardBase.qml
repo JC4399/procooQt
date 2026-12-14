@@ -143,19 +143,15 @@ Rectangle {
                 anchors.rightMargin: 8
                 spacing: 6
 
-                Text {
+                MonoText {
                     visible: card.iconGlyph !== ""
                     text: card.iconGlyph
                     color: card.headerColor
-                    font.family: Theme.fontMono
-                    font.pointSize: Theme.metrics.fontSizeBase
                 }
 
-                Text {
+                MonoText {
                     text: card.title
                     color: card.headerColor
-                    font.family: Theme.fontMono
-                    font.pointSize: Theme.metrics.fontSizeBase
                     font.bold: true
                 }
 
@@ -168,22 +164,18 @@ Rectangle {
                     border.width: 1
                     radius: Theme.metrics.modeBadgeRadius
 
-                    Text {
+                    MonoText {
                         id: modeLabel
                         anchors.centerIn: parent
                         text: card.mode
                         color: card.modeFg(card.mode)
-                        font.family: Theme.fontMono
-                        font.pointSize: Theme.metrics.fontSizeBase
                     }
                 }
 
-                Text {
+                MonoText {
                     visible: card.subtitle !== ""
                     text: card.subtitle
                     color: Theme.colors.textSecondary
-                    font.family: Theme.fontMono
-                    font.pointSize: Theme.metrics.fontSizeBase
                 }
 
                 Item { Layout.fillWidth: true }
@@ -204,19 +196,15 @@ Rectangle {
                     onClicked: card.deleteRequested(card.msgIndex)
                 }
 
-                Text {
+                MonoText {
                     visible: card.tokenText !== ""
                     text: card.tokenText
                     color: Theme.colors.textSecondary
-                    font.family: Theme.fontMono
-                    font.pointSize: Theme.metrics.fontSizeBase
                 }
 
-                Text {
+                MonoText {
                     text: card.bodyCollapsed ? "\u25b8" : "\u25be"
                     color: Theme.colors.textSecondary
-                    font.family: Theme.fontMono
-                    font.pointSize: Theme.metrics.fontSizeBase
                 }
             }
 

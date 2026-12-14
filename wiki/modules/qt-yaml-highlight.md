@@ -6,7 +6,7 @@ Source: `src/qt/yaml_highlight.py`
 
 A YAML tokenizer. It turns tool-call argument YAML into a `<pre>` block of
 inline-styled spans so QML `TextEdit.RichText` renders syntax colours. It handles
-comment lines, `key:` mapping lines, list items, nested indentation, and inline
+comment lines, `key:` mapping lines (with or without a list dash), list items, nested indentation, and inline
 string/number/boolean detection.
 
 ## Deliverables

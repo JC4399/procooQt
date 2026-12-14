@@ -8,7 +8,6 @@ Rectangle {
 
     property string path: ""
     property string name: ""
-    property string description: ""
     property int depth: 0
     property bool isFolder: false
     property bool activated: false
@@ -39,48 +38,38 @@ Rectangle {
         spacing: 6
 
         // Folder header
-        Text {
+        MonoText {
             visible: node.isFolder
             text: node.expanded ? "\u25bc" : "\u25b6"
             color: Theme.colors.textSecondary
-            font.family: Theme.fontMono
-            font.pointSize: Theme.metrics.fontSizeBase
         }
 
-        Text {
+        MonoText {
             visible: node.isFolder
             text: node.name
             color: Theme.colors.textPrimary
-            font.family: Theme.fontMono
-            font.pointSize: Theme.metrics.fontSizeBase
             elide: Text.ElideRight
             Layout.maximumWidth: node.width * 0.5
         }
 
-        Text {
+        MonoText {
             visible: node.isFolder
             text: node.skillCount + " skill(s)"
             color: Theme.colors.textDisabled
-            font.family: Theme.fontMono
-            font.pointSize: Theme.metrics.fontSizeBase
         }
 
-        Text {
+        MonoText {
             visible: node.isFolder
             text: node.selectedCount + " selected"
             color: Theme.colors.accentCyan
-            font.family: Theme.fontMono
-            font.pointSize: Theme.metrics.fontSizeBase
         }
 
         // Skill name + badge
-        Text {
+        MonoText {
             visible: !node.isFolder
             Layout.fillWidth: true
             text: node.name
             color: Theme.colors.textPrimary
-            font.family: Theme.fontMono
-            font.pointSize: Theme.metrics.fontSizeBase
             elide: Text.ElideRight
             maximumLineCount: 1
         }
@@ -94,13 +83,11 @@ Rectangle {
             border.width: 1
             radius: 0
 
-            Text {
+            MonoText {
                 id: toolsLabel
                 anchors.centerIn: parent
                 text: qsTr("tools")
                 color: Theme.colors.chipToolsFg
-                font.family: Theme.fontMono
-                font.pointSize: Theme.metrics.fontSizeBase
             }
         }
 

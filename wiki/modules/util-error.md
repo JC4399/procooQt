@@ -11,9 +11,8 @@ the terminal). If only one is supplied, the other defaults to it, so
 
 ## Deliverables
 
-- `ProcooError` base class + six subclasses (`ConfigError`, `AgentError`,
-  `ToolError`, `ChatError`, `AutomationError`, `SubAgentError`), each tagged
-  with a `category` string.
+- `ProcooError` base class + four subclasses (`ConfigError`, `ChatError`,
+  `AutomationError`, `SubAgentError`), each tagged with a `category` string.
 - Instances that carry `.brief`, `.detail`, and `.category` attributes.
 
 ## Function Reference
@@ -29,18 +28,16 @@ the terminal). If only one is supplied, the other defaults to it, so
 
 | | |
 |---|---|
-| Signature | `def __init__(self, brief: str = "", detail: str \| None = None, *, category: str \| None = None) -> None` |
-| Inputs | `brief` — short UI message; `detail` — full log message (defaults to `brief`); `category` — optional domain tag. |
+| Signature | `def __init__(self, brief: str = "", detail: str \| None = None) -> None` |
+| Inputs | `brief` — short UI message; `detail` — full log message (defaults to `brief`). |
 | Output | `None` |
-| Side effects | sets `self.brief`, `self.detail`, `self.category`; calls `super().__init__(self.detail)`. |
+| Side effects | sets `self.brief` and `self.detail`; calls `super().__init__(self.detail)`. |
 
 ### Subclasses
 
 | Class | `category` | Raised when |
 |---|---|---|
 | `ConfigError` | `"config"` | a required config key is missing/invalid |
-| `AgentError` | `"agent"` | the LLM agent fails during generation |
-| `ToolError` | `"tool"` | a tool cannot be loaded/executed |
 | `ChatError` | `"chat"` | a chat operation fails |
 | `AutomationError` | `"automation"` | an automation cannot be loaded/run, or its headless agent reports an error |
 | `SubAgentError` | `"subagent"` | a sub-agent request is invalid or cannot be run |

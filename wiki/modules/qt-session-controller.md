@@ -35,7 +35,7 @@ any window refreshes every window's title-bar list.
   transcript pre-warming (`_prewarm_transcripts` / `_prewarm_sequence`), and the
   debounced off-thread `_save_layout` (with `_flush_layout_loop` /
   `flush_layout`).
-- Persistence (`_create_stored_chat`, `_build_context_snapshot`) and hydration
+- Persistence (`_create_stored_chat`, `build_context_snapshot` (from [`chat-render`](chat-render.md))) and hydration
   (`_hydrate_chat`, `_create_manager_chat`). Live-chat persistence is owned by
   the [`chat-worker`](chat-worker.md), not this controller.
 - Index-backed enrichment (`_collect_summaries` / `_apply_summaries`) with an
@@ -51,14 +51,11 @@ any window refreshes every window's title-bar list.
 | Signal | Payload | Meaning |
 |---|---|---|
 | `sessions_changed` | — | Session list/menu changed (notifies `sessionMenuModel`) |
-| `tabs_changed` | — | Panel tab rows changed |
 | `panels_changed` | — | Panel layout changed (notifies `panelCount` / `panelOrder`) |
 | `active_chat_changed` | `str` | A panel activated a chat id, or `""` when none |
 | `active_session_name_changed` | — | Selected session changed |
 | `chat_switch_started` | `str` | A chat switch was requested — emitted **before** hydration so the loading overlay can paint |
 | `toast_requested` | `str, str` | Message + toast level (`TOAST_ERROR` / `TOAST_WARNING`) |
-| `new_session_requested` | — | Ask QML to open the new-session dialog |
-| `models_changed` | — | Notifies the `modelNames` property |
 
 ## Properties
 
@@ -69,7 +66,7 @@ any window refreshes every window's title-bar list.
 | `panelOrder` | `list[int]` | `panels_changed` | Occupied panel slots in left-to-right visual order |
 | `sessionMenuModel` | `SessionMenuModel` | `sessions_changed` | Session rows for the title-bar selector |
 | `activeSessionName` | `str` | `active_session_name_changed` | Active session name (or `""`) |
-| `modelNames` | `list` | `models_changed` | Configured LLM model names (model selector) |
+| `modelNames` | `list` | constant | Configured LLM model names (model selector) |
 
 ## `ChatStatus`
 
@@ -119,7 +116,7 @@ maps a `ChatState` + message presence to `RUNNING`/`WAITING` (busy),
    nothing and QML never rebuilds their delegate. `ChatTabModel.set_chats` and
    `TranscriptListModel.set_ids` merge incrementally as well.
 4. `chat.set_visible_chats(...)` so the chat controller only paints visible
-   chats; emit `panels_changed` and `tabs_changed`.
+   chats; emit `panels_changed`.
 
 ### New chat (`_handle_new_chat(slot)`)
 
@@ -264,7 +261,6 @@ chats fall back to it.
 | `@Slot(str, int) def _handle_move_chat(self, chat_id, target_slot)` | chat, panel slot | `None` | snapshot actives → remove chat → append to target → finalize → `_rebuild_changed_panels` → `_open_changed_panels` | Mutates layout; saves |
 | `@Slot(str, int, str) def _handle_split(self, chat_id, target_slot, side)` | chat, panel slot, `"left"`/`"right"` | `None` | snapshot actives → remove chat → insert new panel adjacent to target → finalize → `_rebuild_changed_panels` → `_open_changed_panels` | Max `MAX_PANELS`; saves |
 | `@Slot(str) def _handle_delete_chat(self, chat_id)` | chat | `None` | `_delete_chat_by_id` | Deletes store + panel tab |
-| `@Slot() def _handle_new_session(self)` | — | `None` | emit `new_session_requested` | QML opens dialog |
 | `@Slot(str) def _handle_create_session(self, name)` | name | `None` | strip → create session → switch → emit bus | `ValueError` → toast; emits `SessionBus.sessions_changed` |
 | `@Slot(str) def _handle_switch_session(self, name)` | name | `None` | no-op if already active → `_activate_session` | Rebuilds all panels |
 | `@Slot(str) def open_session(self, name)` | name | `None` | `_activate_session` (no skip) | Used by new windows |
@@ -275,7 +271,6 @@ chats fall back to it.
 | `@Slot(str, result=str) def modelNameFor(self, chat_id)` | chat | Model name | `state.model_name` or the config default (in-memory) | May create a `ChatState` |
 | `@Slot(str, str) def _handle_model_changed(self, chat_id, model_name)` | chat, model | `None` | validate against `llm_models` → set `state.model_name` → persist → `Agent.set_model` if live → refresh panel | Writes store; toasts on unknown model |
 | `@Slot(str) def refresh_chat_panels(self, chat_id)` | chat | `None` | derive live status/blink → push `update_tab` to every panel owning the chat → `set_runtime` for the panel showing it | Updates `ChatPanelModel`/`ChatTabModel`; runs on every `chat_state_changed` |
-| `@Slot(str) def refresh_chat_tokens(self, chat_id)` | chat | `None` | read true counts from `ChatState` → `set_tokens` on the panel showing the chat | Updates `ChatPanelModel` only; runs on every `chat_tokens_changed` |
 | `def _chat_display_status(self, chat_id)` | chat | `ChatStatus` | live `ChatState.message_count` (fallback enriched summary) → `_status_from_state` | Disk-free; GUI thread only |
 | `@staticmethod def _status_from_state(state, has_messages)` | state; message presence | `ChatStatus` | busy → `WAITING`/`RUNNING`; error → `ERROR`; else `FINISHED`/`EMPTY` | Pure |
 | `def _reconcile_panels(self, name)` | session | `None` | stored layout vs session chats → slot-tagged `_panels` | Saves layout |
@@ -312,10 +307,9 @@ chats fall back to it.
 | `def _enrich_chat(self, stored, states) -> dict` | summary row; states snapshot | Summary + `title`/`status`/`model_name` + counts + `true_input_tokens`/`true_output_cum` | use index fields, fall back to deriving from a full dict | No extra disk read |
 | `@staticmethod def _derive_chat_title(sess) -> str` | stored chat | Title | first user message (30 chars) else id[:15] | Handles multimodal content lists |
 | `def _derive_chat_status(self, cid, stored, states) -> str` | id, stored, states | `ChatStatus` | `has_messages` from summary or stored messages → `_status_from_state` | — |
-| `@staticmethod def _build_context_snapshot(chat) -> dict` | live chat | Snapshot | `sys_prompt`, `_pending_sys_message`, skills, `_tools`, `_tool_config` | — |
+| `build_context_snapshot(agent)` (from `chat_render`) | live chat | Snapshot | `sys_prompt`, `_pending_sys_message`, skills, `_tools`, `_tool_config` | — |
 | `def _create_stored_chat(self, chat_id, source_chat_id="")` | id; optional source chat | `None` | new record with `session`/`messages`/`true_input_tokens`/`true_output_cum`; `skills_config`/`model_name` copied from `source_chat_id` else empty config / config default → save | Writes store |
 | `def _chat_save_snapshot(self, chat_id)` | id | `(messages, snapshot)` or `None` | capture live messages/context on the GUI thread | — |
-| `def _save_current_chat_for(self, chat_id, snapshot=None)` | id; optional snapshot | `None` | legacy helper; live-chat persistence now runs on the worker (`ChatWorker._do_persist`) | Writes store |
 | `def _generate_unique_chat_id(self) -> str` | — | Unique id | timestamp base, suffixed while colliding | — |
 | `async def _hydrate_chat(self, chat_id, stored=None)` | id; optional stored | Live chat or `None` | existing → off-thread load → off-thread `_create_manager_chat` → `refresh_estimated` → restore persisted token counts → snapshot save | `ChatError` path logs + toasts |
 | `def _create_manager_chat(self, chat_id, stored, activated)` | id, stored, skill paths | New chat | normalize `activated` paths → resolve `stored.model_name` (fallback default) → `chat_manager.create_chat` with model/skills/tools/`chat_limits`/initial messages | Synchronous; run via `to_thread` |

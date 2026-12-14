@@ -22,7 +22,7 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
-from PySide6.QtCore import QObject, QUrl, Signal, Slot
+from PySide6.QtCore import QObject, QUrl, Slot
 from PySide6.QtQml import QQmlComponent, QQmlContext
 
 from . import native_frame
@@ -51,7 +51,6 @@ class WindowRecord:
     """One open chat window and the controllers bound to its session.
 
     Attributes:
-        session_name: The session the window currently shows.
         session: The window's session/layout controller.
         chat: The window's chat rendering controller.
         skill: The window's skill-dock controller.
@@ -59,10 +58,8 @@ class WindowRecord:
         context: The private QML context holding the window's controllers.
         component: The component the window was instantiated from.
         frame_filter: The native-frame event filter to keep referenced.
-        is_primary: Whether this is the primary (``Main.qml``) window.
     """
 
-    session_name: str
     session: SessionController
     chat: ChatController
     skill: SkillController
@@ -70,7 +67,6 @@ class WindowRecord:
     context: QQmlContext | None = None
     component: QQmlComponent | None = None
     frame_filter: Any = None
-    is_primary: bool = False
 
 
 @dataclass
@@ -87,13 +83,7 @@ class ToolWindowRecord:
 
 
 class WindowManager(QObject):
-    """Registry and factory for per-session chat windows and shared tool windows.
-
-    Attributes:
-        windows_changed: Emitted whenever the set of open windows changes.
-    """
-
-    windows_changed = Signal()
+    """Registry and factory for per-session chat windows and shared tool windows."""
 
     if TYPE_CHECKING:
         app: ProcooApp
@@ -165,15 +155,12 @@ class WindowManager(QObject):
             frame_filter: The native-frame event filter to keep referenced.
         """
         self._primary = WindowRecord(
-            session_name=session.active_session_name or "",
             session=session,
             chat=chat,
             skill=skill,
             window=window,
             frame_filter=frame_filter,
-            is_primary=True,
         )
-        self.windows_changed.emit()
 
     # ------------------------------------------------------------------
     #  Slot: Open / create / close
@@ -228,32 +215,6 @@ class WindowManager(QObject):
             record.session.ensure_chat(0)
         return stable_id
 
-    @Slot(str)
-    def close_session(self, name: str) -> None:
-        """Close the window showing a session, if any.
-
-        Args:
-            name: The session name whose window should close.
-        """
-        record = self._windows.pop(name, None)
-        if record is None:
-            return
-        record.chat.shutdown_window()
-        record.window.close()
-        self.windows_changed.emit()
-        logger.info("Closed window for session '%s'", name)
-
-    @Slot(str)
-    def focus_session(self, name: str) -> None:
-        """Raise the window showing a session, if any.
-
-        Args:
-            name: The session name to focus.
-        """
-        record = self._find_window(name)
-        if record is not None:
-            self._focus(record)
-
     @Slot()
     def new_window(self) -> None:
         """Create a uniquely named session and open it in a new window."""
@@ -302,7 +263,6 @@ class WindowManager(QObject):
         else:
             self.app.chat_store.delete_session(name)
             self._bus.sessions_changed.emit()
-        self.windows_changed.emit()
         logger.info("Deleted session '%s' and closed its window", name)
         return True
 
@@ -349,7 +309,6 @@ class WindowManager(QObject):
         qwindow = cast("QQuickWindow", created)
 
         record = WindowRecord(
-            session_name=name,
             session=session,
             chat=chat,
             skill=skill,
@@ -375,7 +334,6 @@ class WindowManager(QObject):
         self._windows[name] = record
         window.show()
         window.requestActivate()
-        self.windows_changed.emit()
         logger.info("Opened window for session '%s'", name)
         return record
 
@@ -389,7 +347,6 @@ class WindowManager(QObject):
         if record is not None:
             record.chat.shutdown_window()
             record.window.deleteLater()
-        self.windows_changed.emit()
 
     # ------------------------------------------------------------------
     #  Private: Tool windows
@@ -411,7 +368,6 @@ class WindowManager(QObject):
             record = self._create_tool_window(qml_path)
             if record is None:
                 return None
-            self.windows_changed.emit()
             logger.info("Opened tool window: %s", qml_path.name)
         record.window.show()
         record.window.requestActivate()

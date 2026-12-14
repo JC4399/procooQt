@@ -4,7 +4,7 @@ import QtQuick.Layouts
 // Combined active-config + token bar shown above the text input for one chat
 // panel: four colored count squares (activated / allow / ask / block) at the left
 // and the live total token count at the right.
-Rectangle {
+FlatSurface {
     id: bar
 
     property int activatedCount: 0
@@ -16,12 +16,8 @@ Rectangle {
     property string modelName: ""
 
     implicitHeight: 26
-    color: Theme.colors.surfaceBg
-    border.color: Theme.colors.borderDefault
-    border.width: 1
-    radius: 0
 
-    component CountSquare: Text {
+    component CountSquare: MonoText {
         id: square
 
         property int count: 0
@@ -29,8 +25,6 @@ Rectangle {
 
         text: square.count
         color: square.squareColor
-        font.family: Theme.fontMono
-        font.pointSize: Theme.metrics.fontSizeBase
         font.bold: true
         verticalAlignment: Text.AlignVCenter
     }
@@ -65,24 +59,20 @@ Rectangle {
             squareColor: Theme.colors.chipBlockFgMuted
         }
 
-        Text {
+        MonoText {
             Layout.alignment: Qt.AlignVCenter
             Layout.leftMargin: 4
             text: bar.modelName
             color: Theme.colors.textSecondary
-            font.family: Theme.fontMono
-            font.pointSize: Theme.metrics.fontSizeBase
             elide: Text.ElideRight
         }
 
         Item { Layout.fillWidth: true }
 
-        Text {
+        MonoText {
             Layout.alignment: Qt.AlignVCenter
             text: (bar.inputTokens + bar.outputTokens) + " token"
             color: Theme.colors.textSecondary
-            font.family: Theme.fontMono
-            font.pointSize: Theme.metrics.fontSizeBase
         }
     }
 }

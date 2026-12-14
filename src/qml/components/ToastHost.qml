@@ -30,7 +30,7 @@ Item {
                 border.width: 1
                 radius: Theme.metrics.toastRadius
 
-                Text {
+                MonoText {
                     id: messageText
                     anchors.left: parent.left
                     anchors.right: parent.right
@@ -38,8 +38,6 @@ Item {
                     anchors.margins: 10
                     text: model.message
                     color: Theme.colors.toastText
-                    font.family: Theme.fontMono
-                    font.pointSize: Theme.metrics.fontSizeBase
                     wrapMode: Text.WordWrap
                 }
 

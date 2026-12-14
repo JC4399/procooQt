@@ -24,7 +24,7 @@ stream token.
 - `get(row)` returns a **string-keyed** map (`{str(role): value}`) for QML, via
   a `QVariantMap` slot.
 - Identity keys (`keys`) are per-row strings (e.g. `f"chat:{id}"`) used by
-  `diff_update`/`merge_items`/`find_divergence` to locate the first changed row.
+  `merge_items`/`find_divergence` to locate the first changed row.
 
 ## Deliverables
 
@@ -77,7 +77,7 @@ stream token.
 
 | Signature | Inputs | Output | Flow | Raises / Side effects |
 |---|---|---|---|---|
-| `def __init__(self, roles: dict[int, bytes], parent: Any = None) -> None` | `roles` — role-name map; `parent` — Qt parent | — | init `_items` / `_keys` | — |
+| `def __init__(self, parent: Any = None) -> None` | `parent` — Qt parent | — | build `roles` from the subclass's `ROLES` enum; init `_items` / `_keys` | Raises `ValueError` when `ROLES` is unset |
 | `def roleNames(self) -> dict[int, QByteArray]` (N802) | — | role-id → `QByteArray` name | wrap `self.roles` | — |
 | `def rowCount(self, parent: ParentIndex = QModelIndex()) -> int` (N802) | `parent` — index | `0` if valid, else `len(self._items)` | — | — |
 | `def data(self, index: ParentIndex, role: int = Qt.ItemDataRole.DisplayRole) -> Any` | `index`, `role` | stored value or `None` | bounds check → `get(role)` | — |
@@ -87,19 +87,16 @@ stream token.
 | Signature | Inputs | Output | Flow | Raises / Side effects |
 |---|---|---|---|---|
 | `def set_items(self, items: list[Item], keys: list[str] \| None = None) -> None` | `items`; optional `keys` (defaults to `""` per row) | `None` | `beginResetModel` → replace lists → `endResetModel` | Full model reset |
-| `def diff_update(self, items: list[Item], keys: list[str]) -> int` | `items`, `keys` | divergence index or `-1` | `find_divergence` → remove suffix → insert suffix | Raises `ValueError`; emits row removed/inserted |
 | `def merge_items(self, items: list[Item], keys: list[str]) -> int` | `items`, `keys` | divergence index or `-1` | `find_divergence` → update matched prefix rows in place → remove/insert suffix | Raises `ValueError`; emits role-scoped `dataChanged` for matched rows + row removed/inserted |
 | `def find_divergence(self, keys: list[str]) -> int` | `keys` | first differing index, else `-1` | linear scan | — |
 | `def append_item(self, item: Item, key: str = "") -> int` | `item`, `key` | new row index | `beginInsertRows` → append | Emits row inserted |
 | `def append_items(self, items: list[Item], keys: list[str] \| None = None) -> None` | `items`; optional `keys` | `None` | one `beginInsertRows` for the whole batch → extend | Emits one rows-inserted batch; no-op when empty |
 | `def update_item(self, row: int, values: Item) -> None` | `row`, `values` | `None` | merge → `dataChanged.emit(..., list(values.keys()))` | No-op if out of range; emits `dataChanged` |
-| `def clear(self) -> None` | — | `None` | `set_items([])` | Full reset |
 
 ### Slots (QML access)
 
 | Signature | Inputs | Output | Flow | Raises / Side effects |
 |---|---|---|---|---|
-| `@Slot(int, result="QVariantMap")`<br>`def get(self, row: int) -> dict[str, Any]` | `row` | string-keyed row or `{}` | bounds check → stringify role keys | — |
 | `@Slot(result=int)`<br>`def count(self) -> int` | — | `len(self._items)` | — | — |
 
 ### Types
@@ -193,7 +190,7 @@ tool of each skill so a QML delegate can render the group header inline.
 | `def __init__(self, parent: Any = None) -> None` | `parent` | — | roles = `ToolRole` |
 | `def rebuild(self, tools: list[ToolInfo], selected: set[str], modes: dict[str, str], display_names: dict[str, str]) -> None` | all tools, selected skill paths, mode map, display names | `None` | group by skill → sorted → build rows; full reset |
 | `def set_mode(self, tool_name: str, mode: str) -> None` | tool name, new mode | `None` | find row by `TOOL_NAME` → `update_item` |
-| `_tool_row(tool, display_name, modes, *, is_group_start)` (`@staticmethod`) | tool etc. | `Item` | mode defaults to `"ask"`; `SKILL_SELECTED = True` |
+| `_tool_row(tool, display_name, modes, *, is_group_start)` (`@staticmethod`) | tool etc. | `Item` | mode defaults to `"ask"`; rows carry only the roles QML binds |
 
 ### `FileTreeModel`
 
@@ -219,7 +216,7 @@ folder marker `"dir"`.
 | `_matches(name: str) -> bool` | display name | fuzzy pass | delegates to `fuzzy_match(_search, name)` |
 | `_sorted_entries(directory) -> list[Path]` (`@staticmethod`) | dir | visible-order entries | folders-first sort; `[]` on `OSError`/`PermissionError` |
 | `_join(parent_path: str, name: str) -> str` (`@staticmethod`) | parent path; child name | child's root-relative path | — |
-| `_folder_row(path, name, depth)` / `_file_row(path, name, depth)` (`@staticmethod`) | row data | `Item` | file icon via `_EXT_TO_LABEL` |
+| `_folder_row(path, name, depth)` / `_file_row(path, name, depth)` (`@staticmethod`) | row data | `Item` | file icon via `file_types.icon_label` |
 | `_is_hidden(entry)` (`@staticmethod`) | `Path` | `bool` | skip `__pycache__` and dotfiles except `.gitignore` |
 
 ### Module constants (`file_tree_model.py`)
@@ -228,7 +225,7 @@ folder marker `"dir"`.
 |---|---|
 | `FOLDER_ICON` | `"dir"` — directory marker |
 | `FILE_ICON` | `"file"` — fallback for unknown extensions |
-| `_EXT_TO_LABEL` | extension → short label (`.py` → `"py"`, `.yaml` → `"yaml"`, …) |
+| `EXTENSION_MAP` (in [`qt-file-types`](qt-file-types.md)) | extension → short label + highlighter language |
 | `_SKIPPED_NAMES` | `{"__pycache__"}` |
 
 ### `AutomationListModel`

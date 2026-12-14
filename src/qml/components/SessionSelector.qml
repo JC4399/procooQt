@@ -19,39 +19,10 @@ Rectangle {
     border.width: 1
     radius: 0
 
-    component FlatButton: Button {
-        id: control
-
-        property color baseColor: Theme.colors.surfaceBg
-        property color labelColor: Theme.colors.textPrimary
-
-        implicitHeight: 26
-        implicitWidth: 64
-        font.family: Theme.fontMono
-        font.pointSize: Theme.metrics.fontSizeBase
-
-        background: Rectangle {
-            color: control.down ? Theme.colors.hoverBg : control.baseColor
-            radius: 0
-            border.color: Theme.colors.borderDefault
-            border.width: 1
-        }
-
-        contentItem: Text {
-            text: control.text
-            color: control.labelColor
-            font: control.font
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-        }
-    }
-
-    Text {
+    MonoText {
         anchors.centerIn: parent
         text: selector.label
         color: Theme.colors.textPrimary
-        font.family: Theme.fontMono
-        font.pointSize: Theme.metrics.fontSizeBase
         elide: Text.ElideRight
         width: Math.max(0, selector.width - 20)
         horizontalAlignment: Text.AlignHCenter
@@ -77,12 +48,7 @@ Rectangle {
         focus: true
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
 
-        background: Rectangle {
-            color: Theme.colors.surfaceBg
-            border.color: Theme.colors.borderDefault
-            border.width: 1
-            radius: 0
-        }
+        background: FlatSurface {}
 
         contentItem: ListView {
             id: sessionList
@@ -111,14 +77,12 @@ Rectangle {
                     }
                 }
 
-                Text {
+                MonoText {
                     anchors.verticalCenter: parent.verticalCenter
                     x: model.is_add ? 0 : 8
                     width: model.is_add ? parent.width : Math.max(0, parent.width - 40)
                     text: model.is_add ? qsTr("+") : model.name
                     color: model.is_add ? Theme.colors.accentCyan : Theme.colors.textPrimary
-                    font.family: Theme.fontMono
-                    font.pointSize: Theme.metrics.fontSizeBase
                     horizontalAlignment: model.is_add ? Text.AlignHCenter : Text.AlignLeft
                     elide: Text.ElideRight
                 }
@@ -135,12 +99,10 @@ Rectangle {
                     border.width: 1
                     radius: 0
 
-                    Text {
+                    MonoText {
                         anchors.centerIn: parent
                         text: "\u00d7"
                         color: Theme.colors.textSecondary
-                        font.family: Theme.fontMono
-                        font.pointSize: Theme.metrics.fontSizeBase
                     }
 
                     MouseArea {
@@ -178,46 +140,29 @@ Rectangle {
         focus: true
         width: 320
         padding: 12
-        background: Rectangle {
-            color: Theme.colors.surfaceBg
-            border.color: Theme.colors.borderDefault
-            border.width: 1
-            radius: 0
-        }
+        background: FlatSurface {}
         contentItem: ColumnLayout {
             spacing: 8
-            Text {
+            MonoText {
                 text: qsTr("Session name")
                 color: Theme.colors.textPrimary
-                font.family: Theme.fontMono
-                font.pointSize: Theme.metrics.fontSizeBase
             }
-            TextField {
+            FlatTextField {
                 id: sessionNameField
                 Layout.fillWidth: true
                 placeholderText: qsTr("New session")
-                color: Theme.colors.inputText
-                placeholderTextColor: Theme.colors.textDisabled
-                font.family: Theme.fontMono
-                font.pointSize: Theme.metrics.fontSizeBase
-                background: Rectangle {
-                    color: Theme.colors.inputFill
-                    border.color: sessionNameField.activeFocus
-                                  ? Theme.colors.inputFocusedBorder
-                                  : Theme.colors.inputBorder
-                    border.width: 1
-                    radius: 0
-                }
             }
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
                 Item { Layout.fillWidth: true }
                 FlatButton {
+                    implicitWidth: 64
                     text: qsTr("Cancel")
                     onClicked: newSessionDialog.close()
                 }
                 FlatButton {
+                    implicitWidth: 64
                     text: qsTr("Create")
                     baseColor: Theme.colors.buttonPrimaryBg
                     labelColor: Theme.colors.buttonPrimaryFg
@@ -243,21 +188,14 @@ Rectangle {
         focus: true
         width: 340
         padding: 12
-        background: Rectangle {
-            color: Theme.colors.surfaceBg
-            border.color: Theme.colors.borderDefault
-            border.width: 1
-            radius: 0
-        }
+        background: FlatSurface {}
         contentItem: ColumnLayout {
             spacing: 10
-            Text {
+            MonoText {
                 Layout.fillWidth: true
                 text: qsTr("Delete session \"") + selector.pendingDeleteSession
                       + qsTr("\" and all of its chats?")
                 color: Theme.colors.textPrimary
-                font.family: Theme.fontMono
-                font.pointSize: Theme.metrics.fontSizeBase
                 wrapMode: Text.WordWrap
             }
             RowLayout {
@@ -265,10 +203,12 @@ Rectangle {
                 spacing: 6
                 Item { Layout.fillWidth: true }
                 FlatButton {
+                    implicitWidth: 64
                     text: qsTr("Cancel")
                     onClicked: deleteSessionDialog.close()
                 }
                 FlatButton {
+                    implicitWidth: 64
                     text: qsTr("Delete")
                     baseColor: Theme.colors.buttonPrimaryBg
                     labelColor: Theme.colors.buttonPrimaryFg

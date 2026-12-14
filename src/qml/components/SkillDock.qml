@@ -29,37 +29,6 @@ Item {
     }
 
     // ------------------------------------------------------------------
-    //  Shared button
-    // ------------------------------------------------------------------
-
-    component PanelButton: Button {
-        id: control
-
-        property color baseColor: Theme.colors.surfaceBg
-        property color labelColor: Theme.colors.textPrimary
-
-        implicitHeight: 26
-        implicitWidth: 60
-        font.family: Theme.fontMono
-        font.pointSize: Theme.metrics.fontSizeBase
-
-        background: Rectangle {
-            color: control.down ? Theme.colors.hoverBg : control.baseColor
-            radius: Theme.metrics.buttonRadius
-            border.color: Theme.colors.borderDefault
-            border.width: 1
-        }
-
-        contentItem: Text {
-            text: control.text
-            color: control.enabled ? control.labelColor : Theme.colors.textDisabled
-            font: control.font
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-        }
-    }
-
-    // ------------------------------------------------------------------
     //  Outside-press catcher
     // ------------------------------------------------------------------
 
@@ -84,24 +53,18 @@ Item {
     //  Collapsed rail (right edge)
     // ------------------------------------------------------------------
 
-    Rectangle {
+    FlatSurface {
         id: collapsedRail
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         width: dock.railWidth
         visible: !dock.expanded
-        color: Theme.colors.surfaceBg
-        border.color: Theme.colors.borderDefault
-        border.width: 1
-        radius: 0
 
-        Text {
+        MonoText {
             anchors.centerIn: parent
             text: "\u25c0"
             color: Theme.colors.textSecondary
-            font.family: Theme.fontMono
-            font.pointSize: Theme.metrics.fontSizeBase
         }
 
         MouseArea {
@@ -115,7 +78,7 @@ Item {
     //  Expanded panel
     // ------------------------------------------------------------------
 
-    Rectangle {
+    FlatSurface {
         id: expandedPanel
         anchors.right: parent.right
         anchors.top: parent.top
@@ -123,10 +86,6 @@ Item {
         width: Math.max(220, Math.min((dock.parent ? dock.parent.width - 40 : 800),
                                       dock.expandedWidth))
         visible: dock.expanded
-        color: Theme.colors.surfaceBg
-        border.color: Theme.colors.borderDefault
-        border.width: 1
-        radius: 0
         z: 1
 
         // Collapse rail on the panel's left edge (also the resize handle).
@@ -141,12 +100,10 @@ Item {
             border.width: 1
             radius: 0
 
-            Text {
+            MonoText {
                 anchors.centerIn: parent
                 text: "\u25b6"
                 color: Theme.colors.textSecondary
-                font.family: Theme.fontMono
-                font.pointSize: Theme.metrics.fontSizeBase
             }
 
             MouseArea {
@@ -201,87 +158,15 @@ Item {
                 Layout.margins: 6
                 spacing: 6
 
-                ComboBox {
+                FlatComboBox {
                     id: modelCombo
                     Layout.fillWidth: true
-                    implicitHeight: 26
                     enabled: dock.chatId !== ""
-                    font.family: Theme.fontMono
-                    font.pointSize: Theme.metrics.fontSizeBase
                     model: session.modelNames
                     currentIndex: Math.max(0, session.modelNames.indexOf(
                                                session.modelNameFor(dock.chatId)))
                     onActivated: function (index) {
                         session._handle_model_changed(dock.chatId, modelCombo.textAt(index))
-                    }
-
-                    background: Rectangle {
-                        color: Theme.colors.inputFill
-                        border.color: modelCombo.activeFocus
-                                      ? Theme.colors.inputFocusedBorder
-                                      : Theme.colors.inputBorder
-                        border.width: 1
-                        radius: 0
-                    }
-
-                    contentItem: Text {
-                        leftPadding: 6
-                        text: modelCombo.displayText
-                        color: Theme.colors.inputText
-                        font: modelCombo.font
-                        verticalAlignment: Text.AlignVCenter
-                        elide: Text.ElideRight
-                    }
-
-                    indicator: Text {
-                        x: modelCombo.width - width - 6
-                        y: modelCombo.topPadding + (modelCombo.availableHeight - height) / 2
-                        text: "\u25be"
-                        color: Theme.colors.textSecondary
-                        font.family: Theme.fontMono
-                        font.pointSize: Theme.metrics.fontSizeBase
-                    }
-
-                    popup: Popup {
-                        y: modelCombo.height
-                        width: modelCombo.width
-                        implicitHeight: contentItem.implicitHeight
-                        padding: 0
-                        background: Rectangle {
-                            color: Theme.colors.surfaceBg
-                            border.color: Theme.colors.borderDefault
-                            border.width: 1
-                            radius: 0
-                        }
-                        contentItem: ListView {
-                            clip: true
-                            implicitHeight: contentHeight
-                            model: modelCombo.delegateModel
-                            currentIndex: modelCombo.highlightedIndex
-                            highlightMoveDuration: 0
-                        }
-                    }
-
-                    delegate: ItemDelegate {
-                        width: modelCombo.width
-                        height: 24
-                        padding: 0
-                        highlighted: modelCombo.highlightedIndex === index
-                        background: Rectangle {
-                            color: highlighted ? Theme.colors.hoverBg : Theme.colors.surfaceBg
-                            border.color: Theme.colors.borderLight
-                            border.width: 1
-                            radius: 0
-                        }
-                        contentItem: Text {
-                            leftPadding: 6
-                            text: modelData
-                            color: Theme.colors.textPrimary
-                            font.family: Theme.fontMono
-                            font.pointSize: Theme.metrics.fontSizeBase
-                            verticalAlignment: Text.AlignVCenter
-                            elide: Text.ElideRight
-                        }
                     }
                 }
             }
@@ -315,27 +200,15 @@ Item {
                 Layout.margins: 6
                 spacing: 6
 
-                TextField {
+                FlatTextField {
                     id: searchField
                     Layout.fillWidth: true
                     implicitHeight: 26
                     placeholderText: qsTr("Search...")
-                    color: Theme.colors.inputText
-                    placeholderTextColor: Theme.colors.textDisabled
-                    font.family: Theme.fontMono
-                    font.pointSize: Theme.metrics.fontSizeBase
-                    background: Rectangle {
-                        color: Theme.colors.inputFill
-                        border.color: searchField.activeFocus
-                                      ? Theme.colors.inputFocusedBorder
-                                      : Theme.colors.inputBorder
-                        border.width: 1
-                        radius: 0
-                    }
                     onTextChanged: skill._handle_search_changed(text)
                 }
 
-                PanelButton {
+                FlatButton {
                     implicitWidth: 26
                     text: qsTr("\u00d7")
                     visible: searchField.text.length > 0
@@ -363,7 +236,6 @@ Item {
                         anchors.fill: parent
                         path: model.path
                         name: model.name
-                        description: model.description
                         depth: model.depth
                         isFolder: model.is_folder
                         activated: model.activated
@@ -394,39 +266,31 @@ Item {
                 height: 24
                 spacing: 2
 
-                Text {
+                MonoText {
                     Layout.fillWidth: true
                     text: qsTr("Tools")
                     color: Theme.colors.textPrimary
-                    font.family: Theme.fontMono
                     font.bold: true
-                    font.pointSize: Theme.metrics.fontSizeBase
                 }
 
-                Text {
+                MonoText {
                     Layout.preferredWidth: 34
                     text: qsTr("Allow")
                     color: Theme.colors.textSecondary
-                    font.family: Theme.fontMono
-                    font.pointSize: Theme.metrics.fontSizeBase
                     horizontalAlignment: Text.AlignHCenter
                 }
 
-                Text {
+                MonoText {
                     Layout.preferredWidth: 34
                     text: qsTr("Ask")
                     color: Theme.colors.textSecondary
-                    font.family: Theme.fontMono
-                    font.pointSize: Theme.metrics.fontSizeBase
                     horizontalAlignment: Text.AlignHCenter
                 }
 
-                Text {
+                MonoText {
                     Layout.preferredWidth: 34
                     text: qsTr("Block")
                     color: Theme.colors.textSecondary
-                    font.family: Theme.fontMono
-                    font.pointSize: Theme.metrics.fontSizeBase
                     horizontalAlignment: Text.AlignHCenter
                 }
             }
@@ -449,9 +313,7 @@ Item {
                         delegate: ToolGroup {
                             width: toolColumn.width
                             toolName: model.tool_name
-                            skillPath: model.skill_path
                             skillDisplayName: model.skill_display_name
-                            description: model.description
                             mode: model.mode
                             isGroupStart: model.is_group_start
                             onModeSelected: function (toolName, mode) {
@@ -473,8 +335,9 @@ Item {
                 Layout.margins: 6
                 spacing: 6
 
-                PanelButton {
+                FlatButton {
                     Layout.fillWidth: true
+                    implicitWidth: 60
                     text: qsTr("Open Editor")
                     baseColor: Theme.colors.buttonPrimaryBg
                     labelColor: Theme.colors.buttonPrimaryFg

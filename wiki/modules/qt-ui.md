@@ -4,10 +4,9 @@ Source: `src/qt/ui.py`
 
 ## Purpose
 
-Top-level UI object exposed to QML as the `ui` context property. It uses
-**composition**: it owns one controller per concern plus the theme and notifier,
-wires their signals, builds their models, and publishes every object to the QML
-root context. Chat rendering and streaming are both handled by
+Top-level UI object that owns one controller per concern plus the theme and
+notifier, wires their signals, builds their models, and publishes every object to
+the QML root context. Chat rendering and streaming are both handled by
 [`qt-chat-controller`](qt-chat-controller.md); the split workspace, session
 selector, and per-panel view models are handled by
 [`qt-session-controller`](qt-session-controller.md) and
@@ -21,17 +20,20 @@ independent triple via `_build_window_bundle`, managed by
 ## Deliverables
 
 - `ProcooQtUI(QObject)` owning `theme`, `notifier`, `session_bus`, `session`,
-  `chat`, `skill`, `editor`, `automation`, `notification`, `subagent`, and
-  `windows`.
+  `chat`, `skill`, `editor`, `automation`, `notification`, `control`,
+  `subagent`, and `windows`.
 - `_build_controllers()` — builds the primary controllers' models and state.
 - `_build_window_bundle()` — builds a fresh `(context, session, chat, skill)`
   bundle for a secondary window on a child `QQmlContext`.
+- `_build_control_server()` / `_build_subagent_server()` — factories for the two
+  [`ServerController`](qt-server-controller.md) instances.
 - `_wire_window()` / `_wire_automation()` — cross-controller references and
   signal connections.
-- Eleven QML context properties: `ui`, `backend`, `Theme`, `toasts`, `session`,
-  `chat`, `skill`, `editor`, `automation`, `notification`, `windows`.
+- Nine QML context properties: `Theme`, `toasts`, `session`, `chat`, `skill`,
+  `editor`, `automation`, `notification`, `windows`.
 - `start(window=None, frame_filter=None)` — startup hook invoked from `app.main`
   after the QML root loads; registers the primary window with `WindowManager`.
+- `shutdown_async()` — awaits every subsystem's stop on the still-open loop.
 
 ## Composition
 
@@ -45,10 +47,11 @@ self.skill = SkillController(app, self)
 self.editor = EditorController(app, self)          # shared singleton
 self.automation = AutomationController(app, self)
 self.notification = NotificationController(app, self)
-self.subagent = SubAgentController(app, self)
+self.subagent = ServerController(self._build_subagent_server, "Sub-agent", self)
 self.windows = WindowManager(
     app, engine, self._build_window_bundle, self.session_bus, qt_app, self
 )
+self.control = ServerController(self._build_control_server, "Control", self)
 self._wire_window(self.session, self.chat, self.skill)
 ```
 
@@ -61,12 +64,12 @@ self._wire_window(self.session, self.chat, self.skill)
 | `session.chat_switch_started` | `chat._handle_chat_switch_started` |
 | `session.active_chat_changed` | `skill._handle_chat_activated` |
 | `chat.chat_state_changed` | `session.refresh_chat_panels` |
-| `chat.chat_tokens_changed` | `session.refresh_chat_tokens` |
+| `chat.chat_tokens_changed` | `session.refresh_chat_panels` |
+| `chat.config_updated` | `skill._handle_worker_config_updated` |
 | `chat.toast_requested` | `notifier.toast_requested` |
 | `skill.toast_requested` | `notifier.toast_requested` |
 
-It also sets `chat.session`, `session.chat`, `skill.session`, `skill.chat`, and
-`skill.notifier`.
+It also sets `chat.session`, `session.chat`, and `skill.session`.
 
 The shared [`SessionBus`](qt-session-bus.md) is passed to every
 `SessionController` (primary and each secondary bundle) and to
@@ -93,10 +96,10 @@ The remaining shared connections are made in `__init__`:
 [session controller](qt-session-controller.md) emits it when a panel activates a
 chat, and the chat and skill controllers react. `chat_switch_started` is emitted
 earlier (at the user action) so the panel loading overlay paints before the
-off-thread hydration. `chat.chat_state_changed` lets the session controller push
-per-panel runtime values as they change, and `chat.chat_tokens_changed` pushes
-the token counts on every `token_usage` event (each LLM round-trip) without a
-full runtime rebuild. `ErrorNotifier` fans every
+off-thread hydration. `chat.chat_state_changed` and `chat.chat_tokens_changed`
+both let the session controller push per-panel runtime values as they change, so
+a `token_usage` event (each LLM round-trip) refreshes the token bar through the
+same compare-and-emit path. `ErrorNotifier` fans every
 `toast_requested` stream into the `toasts` context property consumed by
 `ToastHost.qml`. The [skill controller](qt-skill-controller.md)'s
 `skill_files_changed` and the [automation controller](qt-automation-controller.md)'s
@@ -132,7 +135,7 @@ full runtime rebuild. `ErrorNotifier` fans every
 1. Create fresh `SessionController` (passing the shared `session_bus`) /
    `ChatController` / `SkillController`; set `session.prewarm_enabled = False` so
    secondary windows do not duplicate transcript pre-warming.
-2. `_wire_window(...)` then `session.build()` / `chat.build()` / `skill.build()`.
+2. `_wire_window(...)` then `session.build()` / `skill.build()`.
 3. Create `QQmlContext(self.engine.rootContext())` and set `session`, `chat`,
    `skill` on it.
 4. Return `(context, session, chat, skill)` to `WindowManager`.
@@ -142,11 +145,16 @@ full runtime rebuild. `ErrorNotifier` fans every
 `app.main` creates the `QApplication`, installs the qasync `QEventLoop`, creates
 `ProcooQtUI(backend, engine, qt_app)`, loads `src/qml/Main.qml`, installs the
 native frame, and calls `ui.start(root_window, frame_filter)`. `start()` fans out
-to `session.start()`, `skill.start()`, `editor.start()`, `automation.start()`,
-`control.start()`, `subagent.start()`, then `windows.register_primary(...)`.
-After `loop.run_forever()` returns, `ui.shutdown()` flushes any debounced
-session-layout write (`session.flush_layout`) before stopping every chat worker
-(`chat.shutdown`).
+to `session.start()`, `skill.start()`, `automation.start()`, `control.start()`,
+`subagent.start()`, then `windows.register_primary(...)`.
+
+### `shutdown_async` (from `app.py`)
+
+After `loop.run_forever()` returns, `app.main` calls
+`loop.run_until_complete(ui.shutdown_async())` while the loop is still open. It
+flushes any debounced session-layout write (`session.flush_layout`), stops every
+chat worker (`chat.shutdown`), then awaits the control server, sub-agent server,
+and automation scheduler/event server, and stops the skill directory watcher.
 
 ## Function Reference
 
@@ -155,8 +163,10 @@ session-layout write (`session.flush_layout`) before stopping every chat worker
 | `def __init__(self, app, engine, qt_app=None, parent=None) -> None` | backend; QML engine; `QApplication`; parent | `None` | theme/notifier/session-bus → controllers → `WindowManager` → wiring → build → expose | Creates child `QObject`s; connects signals |
 | `def _wire_window(self, session, chat, skill) -> None` | one window's triple | `None` | cross-refs + signal connections | Connects signals |
 | `def _wire_automation(self) -> None` | — | `None` | wire automation/editor signals; route editor-open to `windows.show_editor` | Connects signals |
-| `def _build_controllers(self) -> None` | — | `None` | build primary session/chat/skill/editor/notification/automation/control/subagent | Allocates models and state |
+| `def _build_controllers(self) -> None` | — | `None` | build primary session/skill/editor/notification/automation/control/subagent | Allocates models and state |
 | `def _build_window_bundle(self) -> tuple[QQmlContext, SessionController, ChatController, SkillController]` | — | bundle | build + wire a fresh triple on a child context | Allocates models and state |
+| `def _build_control_server(self) -> LocalApiServer` | — | `ControlServer` | build from `control_server_*` config | — |
+| `def _build_subagent_server(self) -> LocalApiServer \| None` | — | `SubAgentServer` or `None` | build from `subagent_*` config; `None` when disabled | logs "Sub-agent server disabled by config" |
 | `def start(self, window=None, frame_filter=None) -> None` | primary window; native-frame filter | `None` | controller starts → register primary | Starts watchers/scheduler/event/sub-agent servers |
-| `def shutdown(self) -> None` | — | `None` | `session.flush_layout()` (persist any debounced layout) → `chat.shutdown()` | Stops worker threads |
+| `async def shutdown_async(self) -> None` | — | `None` | flush layout → stop chat workers → await control/sub-agent/automation → stop skill watcher | Releases servers, sockets, and observer threads |
 | `def _expose_to_qml(self) -> None` | — | `None` | set root context properties | Publishes objects to QML |

@@ -315,11 +315,6 @@ class ConfigManager:
         return self._get_llm_key("model_name")
 
     @property
-    def llm_api_key(self) -> str:
-        """API key of the default LLM."""
-        return self._get_llm_key("api_key")
-
-    @property
     def llm_api_base(self) -> str:
         """API base URL of the default LLM."""
         return self._get_llm_key("api_base")

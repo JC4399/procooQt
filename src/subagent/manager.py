@@ -15,6 +15,7 @@ from pathlib import Path
 import time
 from typing import TYPE_CHECKING, Any
 
+from ..chat.headless import last_assistant_text, run_headless_agent
 from ..chat.manager import chat_manager
 from ..util.error.types import SubAgentError
 from .log import SubAgentLogWriter
@@ -387,7 +388,7 @@ class SubAgentManager:
             return
 
         record.tokens = self._read_tokens(agent)
-        text = self._last_assistant_text(agent)
+        text = last_assistant_text(agent)
         if error_message:
             self._finish(record, SubAgentStatus.ERROR, text=text, error=error_message)
         elif not text:
@@ -409,39 +410,7 @@ class SubAgentManager:
         Returns:
             The last error brief, or an empty string on success.
         """
-        task = asyncio.ensure_future(agent.run(record.spec.prompt, record.spec.images))
-        error_message = ""
-        try:
-            while not task.done() or not agent.event_queue.empty():
-                try:
-                    event = await asyncio.wait_for(agent.event_queue.get(), timeout=0.1)
-                except TimeoutError:
-                    if not task.done():
-                        continue
-                    break
-                error_message = self._handle_event(event, error_message)
-            if not task.done():
-                await task
-        except asyncio.CancelledError:
-            if not task.done():
-                task.cancel()
-            raise
-        return error_message
-
-    @staticmethod
-    def _handle_event(event: dict, error_message: str) -> str:
-        """Return the latest agent error brief from one event.
-
-        Args:
-            event: One agent event dict.
-            error_message: The error brief accumulated so far.
-
-        Returns:
-            The updated error brief.
-        """
-        if event.get("type") == "error":
-            return str(event.get("brief") or event.get("detail") or "Agent error")
-        return error_message
+        return await run_headless_agent(agent, record.spec.prompt, record.spec.images)
 
     @staticmethod
     def _read_tokens(agent: Any) -> dict:
@@ -457,33 +426,6 @@ class SubAgentManager:
             "input": int(getattr(agent, "api_input_latest", 0) or 0),
             "output": int(getattr(agent, "api_output_sum", 0) or 0),
         }
-
-    @staticmethod
-    def _last_assistant_text(agent: Any) -> str:
-        """Return the last non-empty assistant message text.
-
-        Args:
-            agent: The live headless agent.
-
-        Returns:
-            The assistant text, or an empty string.
-        """
-        for message in reversed(agent.messages):
-            if message.get("role") != "assistant":
-                continue
-            content = message.get("content")
-            if isinstance(content, str) and content.strip():
-                return content.strip()
-            if isinstance(content, list):
-                parts = [
-                    part.get("text", "")
-                    for part in content
-                    if isinstance(part, dict) and part.get("type") == "text"
-                ]
-                text = "".join(parts).strip()
-                if text:
-                    return text
-        return ""
 
     # ------------------------------------------------------------------
     #  Private: Logging
